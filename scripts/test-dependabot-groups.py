@@ -13,7 +13,8 @@ class SharedPolicyTests(unittest.TestCase):
         self.assertIn('patterns: ["legra-ai/github-actions*"]', group)
         self.assertNotIn('update-types:', group)
         self.assertIn('applies-to: security-updates', actions)
-        self.assertIn('interval: daily', actions)
+        self.assertIn('interval: cron', actions)
+        self.assertIn('cronjob: "5 20 * * *"', actions)
         self.assertIn('prefix: ci', actions)
         self.assertIn('include: scope', actions)
 
