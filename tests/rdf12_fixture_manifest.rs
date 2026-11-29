@@ -193,6 +193,36 @@ fn target_denotation_cases_do_not_invent_or_erase_whole_term_resource_proofs() {
 }
 
 #[test]
+fn ordinary_schema_cases_distinguish_data_reachability_from_type_consequences() {
+    let manifest: Manifest = serde_json::from_str(DATA).unwrap();
+    assert_eq!(manifest.0.revision, 4);
+    assert_eq!(manifest.0.cases.len(), 24);
+    let find = |id| manifest.0.cases.iter().find(|case| case.id == id).unwrap();
+    let absent = find("rdf12-schema-domain-does-not-invent-data");
+    let bridge = find("rdf12-schema-subproperty-bridge-entails-data");
+    let types = find("rdf12-schema-subclass-domain-range-consequences");
+    let declarations = find("rdf12-schema-declarations-establish-property-and-class");
+    assert!(!absent.expected);
+    assert!(bridge.expected);
+    assert!(types.expected);
+    assert!(declarations.expected);
+    assert_eq!(absent.target_turtle, bridge.target_turtle);
+    assert_eq!(
+        bridge.source_turtle,
+        format!("{} :q rdfs:subPropertyOf :r .", absent.source_turtle)
+    );
+    assert_eq!(absent.source_turtle, types.source_turtle);
+    assert_eq!(absent.source_turtle, declarations.source_turtle);
+    for case in [absent, bridge, types, declarations] {
+        assert!(case.requires.contains(&Requirement::CoreRuleClosure));
+        assert!(
+            case.requires
+                .contains(&Requirement::ConsistentSimpleMatching)
+        );
+    }
+}
+
+#[test]
 fn unknown_fields_requirements_and_ambiguous_scopes_are_rejected() {
     for broken in [
         DATA.replacen("\"format\":", "\"extra\":true,\"format\":", 1),

@@ -139,7 +139,7 @@ no private engine, vendor rule files or third-party implementation was copied.
 ### Shared authored regression cases
 
 [`tests/fixtures/rdf12-entailment.json`](tests/fixtures/rdf12-entailment.json)
-contains twenty authored source/target cases for RDF 1.2 Turtle under default-map
+contains twenty-four authored source/target cases for RDF 1.2 Turtle under default-map
 RDFS entailment. It pins the semantic and syntax editions, format/revision,
 license, provenance, independent source/target blank scopes, stable case IDs,
 expected Boolean entailment and explicit requirements. The cases cover nested
@@ -166,6 +166,16 @@ Fixture revision 3 adds a false-proof regression for unestablished whole target
 triple terms and a positive case preserving source-established terms. Occurrence
 alone cannot supply a triple term's missing property/denotation premise. The
 existing requirement vocabulary and format 1 are unchanged.
+
+Fixture revision 4 adds an ordinary-schema negative case and three positive
+controls. Domain membership does not invent a data edge; adding the missing
+subproperty bridge does entail that edge. Separate controls check subclass,
+domain/range and property/class typing consequences. The original twenty cases,
+format and requirement vocabulary are unchanged. The unchanged consumer executor
+proved the three controls but reported the new negative as unsupported; publishing
+these cases does not claim that gap is implemented. The countermodel contract and
+its admission limits are recorded in
+[the ordinary-schema decision](docs/decisions/0024-ordinary-schema-countermodel.md).
 
 Adapters parse the two documents with distinct blank scopes, preserving repeated
 and nested identities within each document, then run their own bounded reasoning
