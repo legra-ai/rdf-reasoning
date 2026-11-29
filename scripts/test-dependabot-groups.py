@@ -14,7 +14,7 @@ class SharedPolicyTests(unittest.TestCase):
         self.assertNotIn('update-types:', group)
         self.assertIn('applies-to: security-updates', actions)
         self.assertIn('interval: cron', actions)
-        self.assertIn('cronjob: "5 20 * * *"', config)
+        self.assertIn('cronjob: "5 20 * * *"', actions)
         self.assertIn('prefix: ci', actions)
         self.assertIn('include: scope', actions)
 
