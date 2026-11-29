@@ -56,6 +56,16 @@ reasoner must implement the selected semantics and reject unsupported
 capabilities before execution. A construct being representable in the model
 does not establish execution support in every reasoner.
 
+The model's weak-acyclicity analysis uses termination law 2, which accounts for
+clock-dependent value invention in recursive custom rules. Failing this
+sufficient criterion is not proof that every evaluation diverges. Termination
+certificates and violations require the current `law_version` in JSON/Postcard;
+law-less or unsupported evidence is rejected. Read evidence through its getters.
+Program digests remain unchanged, while contract digests include the law version.
+Recompute cached contracts when adopting this law and retain their matching
+program/profile identity; version checking alone is not a proof for another
+program. These checks do not expand this crate's RDF/OWL presets or add a runtime.
+
 ```rust
 use rdf_reasoning::Preset;
 use datalog_structural_model::DatalogProfile;
