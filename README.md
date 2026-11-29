@@ -391,11 +391,7 @@ python3 scripts/test-commit-policy.py
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-The shared main CI pipeline is the only publisher. This zero-user pre-production
-crate uses patch releases for fixes and minor releases for features and breaking
-changes; breaking markers remain accurate. Every planning/preparation call uses
-`breaking-change-bump: minor`. Actual major-number increases still require
-explicit approval of their version and scope. PRs validate the checkout
+The shared main CI pipeline is the only publisher. This repository is in alpha. Every release is a patch release, features and breaking changes included: release planning and preparation both use `release-bump: patch`, which caps each releasable change at a patch, so releases publish automatically without a release-approval review. Keep breaking-change markers accurate. A minor or major release happens only when the owner explicitly calls for one; never request one. PRs validate the checkout
 and packaged tests; Linux and Windows gate publication from the tested source.
 Repository protection, publication credentials and automatic-release evidence
 must be verified separately during bootstrap.
