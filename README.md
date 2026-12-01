@@ -606,3 +606,33 @@ overflow midpoints, ties-to-even and a binary32 double-rounding counterexample.
 This supplies shared numeric interpretation; consumer execution, general facets
 and complete OWL-RL conformance remain separate work. See
 [the floating lexical decision](docs/decisions/0011-floating-lexical-mapping.md).
+
+## RDF JSON value interpretation
+
+`RdfJsonValue` implements RDF 1.2 Concepts Appendix A.3's `rdf:JSON`
+lexical-to-value mapping. It compares decoded semantic values while preserving
+original lexical spelling separately. Objects are unordered, arrays ordered,
+and numbers map directly to binary64, including signed zero and overflow to
+infinity. Invalid JSON/I-JSON input is rejected rather than repaired.
+
+```rust
+use rdf_reasoning::RdfJsonValue;
+
+let first = RdfJsonValue::parse_lexical(r#"{"a":1,"b":[true,null]}"#)?;
+let second = RdfJsonValue::parse_lexical(r#" {"b":[true,null],"a":1.0} "#)?;
+assert_eq!(first, second);
+assert_ne!(first.lexical(), second.lexical());
+assert!(RdfJsonValue::parse_lexical(r#"{"a":1,"\u0061":2}"#).is_err());
+# Ok::<(), rdf_reasoning::RdfJsonError>(())
+```
+
+Checked JSON/Postcard transport carries the lexical string and reinterprets it.
+The public `RDF_JSON_MAX_BYTES`, `RDF_JSON_MAX_DEPTH` and `RDF_JSON_MAX_NODES`
+limits apply to constructors and deserialization. Resource errors are distinct
+from invalid lexical forms; they do not prove an inconsistent graph. Memory is
+bounded per literal, and callers own transport/retained-key budgets.
+
+This is a separate semantic value API. It does not alter RDF term equality,
+expand the default `Rdf12Datatype` map or presets, add a graph consistency
+checker, or implement HTML/XMLLiteral semantics. See
+[ADR 0025](docs/decisions/0025-rdf-json-values.md) for the exact contract.
