@@ -99,6 +99,10 @@ fn json_values_round_trip_with_checked_lexical_transport() {
 /// Resource policy is distinct from lexical invalidity and must survive the semantic transport boundary.
 #[test]
 fn json_resource_limits_are_explicit_and_do_not_return_partial_values() {
+    let at_limit = format!("{}0", " ".repeat(crate::RDF_JSON_MAX_BYTES - 1));
+    assert!(RdfJsonValue::parse_lexical(&at_limit).is_ok());
+    let at_nodes = format!("[{}0]", "0,".repeat(crate::RDF_JSON_MAX_NODES - 2));
+    assert!(RdfJsonValue::parse_lexical(&at_nodes).is_ok());
     let too_large = " ".repeat(crate::RDF_JSON_MAX_BYTES + 1);
     assert_eq!(
         RdfJsonValue::parse_lexical(&too_large),
