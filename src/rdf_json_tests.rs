@@ -67,6 +67,12 @@ fn json_numbers_use_binary64_identity_without_integer_or_decimal_intermediates()
         value("1.00000000000000011102230246251565404236316680908203126"),
         value("1")
     );
+    assert_eq!(
+        value("-0").as_double().unwrap().to_bits(),
+        0x8000_0000_0000_0000
+    );
+    assert_eq!(value("5e-324").as_double().unwrap().to_bits(), 1);
+    assert!(value("true").as_double().is_none());
     assert_ne!(value("-0"), value("0"));
     assert_eq!(value("-1e-99999"), value("-0.0"));
     assert_eq!(value("1e99999"), value("2e99999"));
