@@ -15,6 +15,7 @@ build = "build.rs"
 include = ["Cargo.toml", "build.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT", "src/**/*.rs", "tests/**/*.rs", "tests/fixtures/*.json"]
 
 [dependencies]
+serde_json = { version = "1", features = ["raw_value"] }
 num-bigint = "0.5.1"
 datalog-structural-model = "=3.2.6"
 serde = { version = "1", features = ["derive"] }
