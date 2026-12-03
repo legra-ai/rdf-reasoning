@@ -37,6 +37,10 @@ fn xml_dom_identity_preserves_namespace_declarations_and_element_prefixes() {
     let b = value("<r q:a='1' xmlns:q='urn:u' xmlns:p='urn:u'/>");
     assert_eq!(a, b);
     assert_eq!(hash(&a), hash(&b));
+    let first = value("<r xmlns:a='urn:a' xmlns:b='urn:b'><a:x b:y='1'/></r>");
+    let reordered = value("<r xmlns:b='urn:b' xmlns:a='urn:a'><a:x b:y='1'/></r>");
+    assert_eq!(first, reordered);
+    assert_eq!(hash(&first), hash(&reordered));
     assert_ne!(
         value("<r xmlns:p='urn:u' xmlns:q='urn:u'><p:x/></r>"),
         value("<r xmlns:p='urn:u' xmlns:q='urn:u'><q:x/></r>")
