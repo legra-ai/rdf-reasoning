@@ -18,7 +18,7 @@ fn aggregate_extension(preset: &Preset, result: &str) -> Program {
         },
         vec![Literal::Aggregate(AggregateBody {
             result_var: VariableSymbol::new(result),
-            aggregator: Aggregator::Count,
+            aggregator: Aggregator::CountDistinct,
             input_var: input.clone(),
             group_by: vec![group.clone()],
             inner_body: vec![Literal::Positive(Atom {

@@ -56,15 +56,22 @@ reasoner must implement the selected semantics and reject unsupported
 capabilities before execution. A construct being representable in the model
 does not establish execution support in every reasoner.
 
-The model's weak-acyclicity analysis uses termination law 2, which accounts for
-clock-dependent value invention in recursive custom rules. Failing this
-sufficient criterion is not proof that every evaluation diverges. Termination
-certificates and violations require the current `law_version` in JSON/Postcard;
-law-less or unsupported evidence is rejected. Read evidence through its getters.
-Program digests remain unchanged, while contract digests include the law version.
-Recompute cached contracts when adopting this law and retain their matching
-program/profile identity; version checking alone is not a proof for another
-program. These checks do not expand this crate's RDF/OWL presets or add a runtime.
+The model's weak-acyclicity analysis uses termination law 3, accounting for
+clock-dependent value invention and the selected equality regime. `validate_for`
+uses the profile's equality mode; direct callers can select it with
+`check_weak_acyclicity_with_equality_mode`. Equality may merge constant tags that
+otherwise separate recursive generators. Failing this sufficient criterion is
+not proof that every evaluation diverges. Certificates and violations require
+both the current `law_version` and their producing `equality_mode` in JSON/Postcard;
+missing or unsupported evidence is rejected. Read the stored identity through
+its getters and recompute cached contracts for the matching program/profile.
+
+Aggregate operators explicitly select input multiplicity, for example
+`CountDistinct`, `CountAll`, `SumAll`, and `SumDistinct`. The former unqualified
+Rust variants and JSON names are rejected. The original five operators retain
+their Postcard tags and program digest meanings; contract digests include the
+termination law. These model changes do not expand this crate's RDF/OWL presets
+or establish aggregate execution support in a consuming reasoner.
 
 ```rust
 use rdf_reasoning::Preset;
