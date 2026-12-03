@@ -8,7 +8,6 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 
 /// Maximum UTF-8 lexical bytes in one interpreted XML literal.
 pub const RDF_XML_LITERAL_MAX_BYTES: usize = 1_048_576;
@@ -41,13 +40,16 @@ impl fmt::Display for RdfXmlLiteralError {
 }
 impl std::error::Error for RdfXmlLiteralError {}
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct NamespaceId(usize);
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Element {
-    namespace: Arc<str>,
+    namespace: NamespaceId,
     prefix: Option<String>,
     local: String,
     // bounded: one literal's byte/node/depth caps; attribute prefixes are not DOM identity.
-    attributes: BTreeMap<(Arc<str>, String), String>,
+    attributes: BTreeMap<(NamespaceId, String), String>,
     // bounded: one capped literal, never a graph relation.
     children: Vec<Node>,
 }
@@ -58,6 +60,23 @@ enum Node {
     Cdata(String),
     Comment(String),
     Pi(String, String),
+}
+
+impl Node {
+    fn remap_namespaces(&mut self, ranks: &[NamespaceId]) {
+        if let Self::Element(element) = self {
+            element.namespace = ranks[element.namespace.0];
+            let attributes = std::mem::take(&mut element.attributes);
+            for ((namespace, local), value) in attributes {
+                element
+                    .attributes
+                    .insert((ranks[namespace.0], local), value);
+            }
+            for child in &mut element.children {
+                child.remap_namespaces(ranks);
+            }
+        }
+    }
 }
 
 /// An XMLLiteral semantic value with original lexical spelling retained separately.
@@ -71,6 +90,8 @@ enum Node {
 #[derive(Debug, Clone)]
 pub struct RdfXmlLiteralValue {
     lexical: String,
+    // bounded: distinct declaration URI bytes plus three fixed namespaces.
+    namespaces: Vec<String>,
     // bounded: the public per-literal byte, node and depth caps apply.
     nodes: Vec<Node>,
 }
@@ -85,10 +106,11 @@ impl RdfXmlLiteralValue {
         if lexical.len() > RDF_XML_LITERAL_MAX_BYTES {
             return Err(RdfXmlLiteralError::InputTooLarge);
         }
-        let nodes = parser::Parser::parse(lexical)?;
+        let parsed = parser::Parser::parse(lexical)?;
         Ok(Self {
             lexical: lexical.to_owned(),
-            nodes,
+            namespaces: parsed.namespaces,
+            nodes: parsed.nodes,
         })
     }
     /// Original lexical form, independent of semantic equality.
@@ -99,12 +121,13 @@ impl RdfXmlLiteralValue {
 }
 impl PartialEq for RdfXmlLiteralValue {
     fn eq(&self, other: &Self) -> bool {
-        self.nodes == other.nodes
+        self.namespaces == other.namespaces && self.nodes == other.nodes
     }
 }
 impl Eq for RdfXmlLiteralValue {}
 impl Hash for RdfXmlLiteralValue {
     fn hash<H: Hasher>(&self, state: &mut H) {
+        self.namespaces.hash(state);
         self.nodes.hash(state);
     }
 }

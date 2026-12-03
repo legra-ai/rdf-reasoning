@@ -198,7 +198,7 @@ fn xml_resource_boundaries_are_distinct_from_invalid_lexical_forms() {
 
 /// Per-literal storage must share a declared namespace URI across repeated expanded names.
 #[test]
-fn repeated_expanded_names_share_large_namespace_bytes() {
+fn repeated_expanded_names_intern_large_namespace_bytes_once() {
     let uri = format!("urn:{}", "a".repeat(32768));
     let input = format!("<r xmlns:p='{uri}'>{}</r>", "<p:e/>".repeat(256));
     let parsed = value(&input);
@@ -208,12 +208,19 @@ fn repeated_expanded_names_share_large_namespace_bytes() {
     let Node::Element(first) = &root.children[0] else {
         panic!("first child")
     };
+    assert_eq!(
+        parsed
+            .namespaces
+            .iter()
+            .filter(|name| name.as_str() == uri.as_str())
+            .count(),
+        1
+    );
     for child in &root.children {
         let Node::Element(child) = child else {
             panic!("child element")
         };
-        assert!(std::sync::Arc::ptr_eq(&first.namespace, &child.namespace));
-        assert_eq!(child.namespace.as_ref(), uri);
+        assert_eq!(first.namespace, child.namespace);
     }
 }
 
@@ -252,8 +259,8 @@ fn namespace_shadowing_is_popped_at_empty_and_ordinary_end_tags() {
     let Node::Element(outer) = &root.children[1] else {
         panic!("outer")
     };
-    assert_eq!(inner.namespace.as_ref(), "urn:inner");
-    assert_eq!(outer.namespace.as_ref(), "urn:outer");
+    assert_eq!(parsed.namespaces[inner.namespace.0], "urn:inner");
+    assert_eq!(parsed.namespaces[outer.namespace.0], "urn:outer");
     assert!(RdfXmlLiteralValue::parse_lexical("<r><a xmlns:p='urn:inner'/><p:e/></r>").is_err());
 }
 

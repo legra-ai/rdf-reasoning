@@ -35,8 +35,12 @@ admitted, although the namespace specification deprecates them. Compare exact
 normalized URI strings without percent decoding, case folding or resolution.
 A per-literal ordered namespace table with frame-owned undo entries makes
 lookups logarithmic without cloning ancestor namespace maps. Namespace URI
-strings are Arc-shared within one literal, preventing a large
-binding from being copied into every repeated expanded name. No global interner
+strings are interned once within each literal, then privately ranked in lexical
+URI order. Nodes store numeric namespace identities and the value retains the
+canonical URI dictionary. This prevents a large binding from being copied,
+compared or hashed for every repeated expanded name. Equal DOM trees have the
+same declaration attributes and resolved namespace set, so this representation
+does not add an equality constraint or depend on declaration order. No global interner
 or graph-sized identity map is added.
 
 DOM identity includes element namespace, prefix, local name and children;
@@ -67,7 +71,7 @@ these caps; callers still own input transport and retained-value budgets.
 Eleven requirement-specific Rust unit tests cover normalized identity, namespace
 and attribute behavior, XML 1.1 character/EOL/reference distinctions, QName
 Unicode boundaries, balanced/self-contained admission, checked JSON/Postcard,
-exact resource boundaries and shared large namespace bytes. This adds no HTML
+exact resource boundaries and interned large namespace bytes. This adds no HTML
 mapping; its no-context parsing/DOM contract remains separate work.
 
 Pinned normative sources:

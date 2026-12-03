@@ -1,7 +1,7 @@
 //! Balanced content tokenization and namespace/DOM construction.
 use super::lexical::Lexical;
 use super::{
-    Element, Node, RDF_XML_LITERAL_MAX_DEPTH, RDF_XML_LITERAL_MAX_NODES,
+    Element, NamespaceId, Node, RDF_XML_LITERAL_MAX_DEPTH, RDF_XML_LITERAL_MAX_NODES,
     RdfXmlLiteralError as Error,
 };
 use iri_rfc3987::IriRef;
@@ -10,12 +10,11 @@ use quick_xml::{
     events::{BytesStart, Event},
 };
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 const ROOT: &str = "_rdf_literal_";
 const XML: &str = "http://www.w3.org/XML/1998/namespace";
 const XMLNS: &str = "http://www.w3.org/2000/xmlns/";
-type Bindings = Vec<(String, Option<Arc<str>>)>; // bounded: one byte-capped start tag.
+type Bindings = Vec<(String, Option<NamespaceId>)>; // bounded: one byte-capped start tag.
 struct Frame {
     qname: String,
     element: Option<Element>,
@@ -39,18 +38,22 @@ impl Frame {
     }
 }
 
+pub(super) struct Parsed {
+    pub nodes: Vec<Node>,        // bounded: retained node cap.
+    pub namespaces: Vec<String>, // bounded: declared URI bytes plus fixed names.
+}
+
 pub(super) struct Parser {
     // bounded: depth cap plus one synthetic root frame.
     frames: Vec<Frame>,
     units: usize,
     // bounded: active declarations from one byte/node-capped literal.
-    namespaces: BTreeMap<String, Arc<str>>,
-    xml: Arc<str>,
-    xmlns: Arc<str>,
-    empty: Arc<str>,
+    prefixes: BTreeMap<String, NamespaceId>,
+    // bounded: unique declared URI bytes plus three fixed namespaces.
+    uris: BTreeMap<String, NamespaceId>,
 }
 impl Parser {
-    pub fn parse(input: &str) -> Result<Vec<Node>, Error> {
+    pub fn parse(input: &str) -> Result<Parsed, Error> {
         let normalized = Lexical::normalize_lines(input);
         // A synthetic unnamespaced root admits content sequences and prevents
         // the tokenizer treating leading U+FEFF content as an encoding BOM.
@@ -61,10 +64,14 @@ impl Parser {
         let mut parser = Self {
             frames: vec![Frame::root()],
             units: 0,
-            namespaces: BTreeMap::new(),
-            xml: Arc::from(XML),
-            xmlns: Arc::from(XMLNS),
-            empty: Arc::from(""),
+            prefixes: BTreeMap::new(),
+            uris: [
+                ("".to_owned(), NamespaceId(0)),
+                (XML.to_owned(), NamespaceId(1)),
+                (XMLNS.to_owned(), NamespaceId(2)),
+            ]
+            .into_iter()
+            .collect(),
         };
         let mut first = true;
         let mut result = None;
@@ -79,7 +86,7 @@ impl Parser {
             }
             if let Some(nodes) = result.take() {
                 if matches!(event, Event::Eof) {
-                    return Ok(nodes);
+                    return Ok(parser.finish(nodes));
                 }
                 return Err(Error::InvalidLexical);
             }
@@ -180,34 +187,55 @@ impl Parser {
         self.reserve()?;
         self.append(node)
     }
+    fn intern(&mut self, uri: &str) -> NamespaceId {
+        if let Some(id) = self.uris.get(uri) {
+            return *id;
+        }
+        let id = NamespaceId(self.uris.len());
+        self.uris.insert(uri.to_owned(), id);
+        id
+    }
+    fn finish(self, mut nodes: Vec<Node>) -> Parsed {
+        // bounded: one entry per declared URI plus three fixed namespaces.
+        let mut ranks = vec![NamespaceId(0); self.uris.len()];
+        let mut namespaces = Vec::with_capacity(self.uris.len());
+        for (rank, (uri, id)) in self.uris.into_iter().enumerate() {
+            ranks[id.0] = NamespaceId(rank);
+            namespaces.push(uri);
+        }
+        for node in &mut nodes {
+            node.remap_namespaces(&ranks);
+        }
+        Parsed { nodes, namespaces }
+    }
     fn restore(&mut self, frame: &mut Frame) {
         for (prefix, previous) in frame.bindings.drain(..).rev() {
             match previous {
                 Some(uri) => {
-                    self.namespaces.insert(prefix, uri);
+                    self.prefixes.insert(prefix, uri);
                 }
                 None => {
-                    self.namespaces.remove(&prefix);
+                    self.prefixes.remove(&prefix);
                 }
             }
         }
     }
-    fn resolve(&self, prefix: Option<&str>, attribute: bool) -> Result<Arc<str>, Error> {
+    fn resolve(&self, prefix: Option<&str>, attribute: bool) -> Result<NamespaceId, Error> {
         if prefix == Some("xml") {
-            return Ok(self.xml.clone());
+            return Ok(NamespaceId(1));
         }
         if prefix == Some("xmlns") {
             return Err(Error::InvalidLexical);
         }
         if prefix.is_none() && attribute {
-            return Ok(self.empty.clone());
+            return Ok(NamespaceId(0));
         }
         let prefix = prefix.unwrap_or("");
-        if let Some(uri) = self.namespaces.get(prefix) {
-            return Ok(uri.clone());
+        if let Some(uri) = self.prefixes.get(prefix) {
+            return Ok(*uri);
         }
         if prefix.is_empty() {
-            Ok(self.empty.clone())
+            Ok(NamespaceId(0))
         } else {
             Err(Error::InvalidLexical)
         }
@@ -249,9 +277,8 @@ impl Parser {
                 {
                     return Err(Error::InvalidLexical);
                 }
-                let previous = self
-                    .namespaces
-                    .insert(binding.to_owned(), Arc::from(value.as_str()));
+                let namespace = self.intern(value);
+                let previous = self.prefixes.insert(binding.to_owned(), namespace);
                 bindings.push((binding.to_owned(), previous));
             }
         }
@@ -260,7 +287,7 @@ impl Parser {
         for (name, value) in attrs {
             let (prefix, local) = Lexical::qname(&name)?;
             let namespace = if name == "xmlns" || prefix == Some("xmlns") {
-                self.xmlns.clone()
+                NamespaceId(2)
             } else {
                 self.resolve(prefix, true)?
             };
