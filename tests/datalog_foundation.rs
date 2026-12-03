@@ -1,8 +1,9 @@
 //! Catalogue programs compose with corrected shared Datalog validation.
 
 use datalog_structural_model::{
-    AggregateBody, Aggregator, Atom, BindExpr, ConstantSymbol, Literal, PredicateSymbol, Rule,
-    RuleIndex, Term, VariableSymbol,
+    AggregateBody, AggregateMultiplicity, Aggregator, Atom, BindExpr, ConstantSymbol,
+    DatalogCapabilities, DatalogFeature, DatalogProfile, EqualityMode, Literal, PredicateSymbol,
+    ProfileCheckError, Rule, RuleIndex, Term, VariableSymbol,
 };
 use rdf_reasoning::Preset;
 
@@ -19,38 +20,69 @@ fn catalogue_program_accepts_aggregate_exports_in_a_later_binding() {
     let copy = VariableSymbol::new("copy");
     let input = VariableSymbol::new("input");
     for preset in Preset::ALL {
-        // bounded: one extension of each finite built-in rule catalogue.
-        let mut program = preset.program();
-        program.rules.push(Rule::new(
-            atom("urn:test:output", Term::Variable(copy.clone())),
-            vec![
-                Literal::Aggregate(AggregateBody {
-                    result_var: total.clone(),
-                    aggregator: Aggregator::Count,
-                    input_var: input.clone(),
-                    group_by: vec![],
-                    inner_body: vec![Literal::Positive(atom(
-                        "urn:test:input",
-                        Term::Variable(input.clone()),
-                    ))],
-                }),
-                Literal::Bind {
-                    var: copy.clone(),
-                    expr: BindExpr::Term(Term::Variable(total.clone())),
-                },
-            ],
-        ));
-        program.validate().unwrap();
-        let json = serde_json::to_string(&program).unwrap();
-        assert_eq!(
-            serde_json::from_str::<datalog_structural_model::Program>(&json).unwrap(),
+        for &operator in Aggregator::ALL {
+            // bounded: one extension of each finite built-in rule catalogue.
+            let mut program = preset.program();
+            program.rules.push(Rule::new(
+                atom("urn:test:output", Term::Variable(copy.clone())),
+                vec![
+                    Literal::Aggregate(AggregateBody {
+                        result_var: total.clone(),
+                        aggregator: operator,
+                        input_var: input.clone(),
+                        group_by: vec![],
+                        inner_body: vec![Literal::Positive(atom(
+                            "urn:test:input",
+                            Term::Variable(input.clone()),
+                        ))],
+                    }),
+                    Literal::Bind {
+                        var: copy.clone(),
+                        expr: BindExpr::Term(Term::Variable(total.clone())),
+                    },
+                ],
+            ));
+            program.validate().unwrap();
+            let feature = DatalogFeature::Aggregate(operator);
+            let required = program.required_capabilities();
+            assert!(required.contains(&feature));
             program
-        );
-        let bytes = postcard::to_allocvec(&program).unwrap();
-        assert_eq!(
-            postcard::from_bytes::<datalog_structural_model::Program>(&bytes).unwrap(),
-            program
-        );
+                .validate_for(&DatalogProfile::new(
+                    required.clone(),
+                    EqualityMode::Default,
+                ))
+                .unwrap();
+            let opposite = match operator.multiplicity() {
+                AggregateMultiplicity::All => AggregateMultiplicity::Distinct,
+                AggregateMultiplicity::Distinct => AggregateMultiplicity::All,
+            };
+            let mut wrong = DatalogCapabilities::positive();
+            for &capability in required.iter() {
+                if capability != feature {
+                    wrong = wrong.with(capability);
+                }
+            }
+            wrong = wrong.with(DatalogFeature::Aggregate(Aggregator::new(
+                operator.function(),
+                opposite,
+            )));
+            match program.validate_for(&DatalogProfile::new(wrong, EqualityMode::Default)) {
+                Err(ProfileCheckError::Unsupported(missing)) => {
+                    assert!(missing.missing().contains(&feature))
+                }
+                other => panic!("wrong aggregate multiplicity must be rejected: {other:?}"),
+            }
+            let json = serde_json::to_string(&program).unwrap();
+            assert_eq!(
+                serde_json::from_str::<datalog_structural_model::Program>(&json).unwrap(),
+                program
+            );
+            let bytes = postcard::to_allocvec(&program).unwrap();
+            assert_eq!(
+                postcard::from_bytes::<datalog_structural_model::Program>(&bytes).unwrap(),
+                program
+            );
+        }
     }
 }
 
