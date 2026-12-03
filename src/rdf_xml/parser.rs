@@ -15,7 +15,7 @@ use std::sync::Arc;
 const ROOT: &str = "_rdf_literal_";
 const XML: &str = "http://www.w3.org/XML/1998/namespace";
 const XMLNS: &str = "http://www.w3.org/2000/xmlns/";
-type Bindings = Vec<(String, Arc<str>)>; // bounded: one byte-capped start tag.
+type Bindings = Vec<(String, Option<Arc<str>>)>; // bounded: one byte-capped start tag.
 struct Frame {
     qname: String,
     element: Option<Element>,
@@ -43,6 +43,8 @@ pub(super) struct Parser {
     // bounded: depth cap plus one synthetic root frame.
     frames: Vec<Frame>,
     units: usize,
+    // bounded: active declarations from one byte/node-capped literal.
+    namespaces: BTreeMap<String, Arc<str>>,
     xml: Arc<str>,
     xmlns: Arc<str>,
     empty: Arc<str>,
@@ -59,6 +61,7 @@ impl Parser {
         let mut parser = Self {
             frames: vec![Frame::root()],
             units: 0,
+            namespaces: BTreeMap::new(),
             xml: Arc::from(XML),
             xmlns: Arc::from(XMLNS),
             empty: Arc::from(""),
@@ -86,17 +89,19 @@ impl Parser {
                     parser.frames.push(frame);
                 }
                 Event::Empty(tag) => {
-                    let frame = parser.start(&tag)?;
+                    let mut frame = parser.start(&tag)?;
+                    parser.restore(&mut frame);
                     parser.append(frame.finish())?;
                 }
                 Event::End(tag) => {
-                    let frame = parser.frames.pop().ok_or(Error::InvalidLexical)?;
+                    let mut frame = parser.frames.pop().ok_or(Error::InvalidLexical)?;
                     if tag.name().as_ref() != frame.qname.as_str() {
                         return Err(Error::InvalidLexical);
                     }
                     if frame.element.is_none() {
                         result = Some(frame.children);
                     } else {
+                        parser.restore(&mut frame);
                         parser.append(frame.finish())?;
                     }
                 }
@@ -175,12 +180,19 @@ impl Parser {
         self.reserve()?;
         self.append(node)
     }
-    fn resolve(
-        &self,
-        prefix: Option<&str>,
-        bindings: &Bindings,
-        attribute: bool,
-    ) -> Result<Arc<str>, Error> {
+    fn restore(&mut self, frame: &mut Frame) {
+        for (prefix, previous) in frame.bindings.drain(..).rev() {
+            match previous {
+                Some(uri) => {
+                    self.namespaces.insert(prefix, uri);
+                }
+                None => {
+                    self.namespaces.remove(&prefix);
+                }
+            }
+        }
+    }
+    fn resolve(&self, prefix: Option<&str>, attribute: bool) -> Result<Arc<str>, Error> {
         if prefix == Some("xml") {
             return Ok(self.xml.clone());
         }
@@ -191,15 +203,8 @@ impl Parser {
             return Ok(self.empty.clone());
         }
         let prefix = prefix.unwrap_or("");
-        for (name, uri) in bindings.iter().rev().chain(
-            self.frames
-                .iter()
-                .rev()
-                .flat_map(|frame| frame.bindings.iter().rev()),
-        ) {
-            if name == prefix {
-                return Ok(uri.clone());
-            }
+        if let Some(uri) = self.namespaces.get(prefix) {
+            return Ok(uri.clone());
         }
         if prefix.is_empty() {
             Ok(self.empty.clone())
@@ -244,17 +249,20 @@ impl Parser {
                 {
                     return Err(Error::InvalidLexical);
                 }
-                bindings.push((binding.to_owned(), Arc::from(value.as_str())));
+                let previous = self
+                    .namespaces
+                    .insert(binding.to_owned(), Arc::from(value.as_str()));
+                bindings.push((binding.to_owned(), previous));
             }
         }
-        let namespace = self.resolve(prefix, &bindings, false)?;
+        let namespace = self.resolve(prefix, false)?;
         let mut attributes = BTreeMap::new(); // bounded: current tag's capped units.
         for (name, value) in attrs {
             let (prefix, local) = Lexical::qname(&name)?;
             let namespace = if name == "xmlns" || prefix == Some("xmlns") {
                 self.xmlns.clone()
             } else {
-                self.resolve(prefix, &bindings, true)?
+                self.resolve(prefix, true)?
             };
             if attributes
                 .insert((namespace, local.to_owned()), value)

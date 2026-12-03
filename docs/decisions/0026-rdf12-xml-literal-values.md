@@ -33,7 +33,9 @@ Namespace declarations must contain a URI reference under RFC3986; enforce the
 ASCII subset of the shared RFC3987 IriRef parser. Relative references are
 admitted, although the namespace specification deprecates them. Compare exact
 normalized URI strings without percent decoding, case folding or resolution.
-Namespace URI strings are Arc-shared within one literal, preventing a large
+A per-literal ordered namespace table with frame-owned undo entries makes
+lookups logarithmic without cloning ancestor namespace maps. Namespace URI
+strings are Arc-shared within one literal, preventing a large
 binding from being copied into every repeated expanded name. No global interner
 or graph-sized identity map is added.
 
