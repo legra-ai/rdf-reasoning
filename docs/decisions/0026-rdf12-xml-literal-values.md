@@ -75,6 +75,7 @@ Pinned normative sources:
   https://www.w3.org/TR/2006/REC-xml11-20060816/
 - Namespaces in XML 1.0 Third Edition, 8 December 2009, §§3–6:
   https://www.w3.org/TR/2009/REC-xml-names-20091208/
-- DOM Standard normalize/isEqualNode algorithms, reviewed 3 December 2026:
-  https://dom.spec.whatwg.org/#dom-node-normalize
-  https://dom.spec.whatwg.org/#concept-node-equals
+- DOM Standard commit ddfb52fde44069e2f77b839bdf114eeefc87e3f7
+  (25 November 2026), reviewed 3 December 2026:
+  https://dom.spec.whatwg.org/commit-snapshots/ddfb52fde44069e2f77b839bdf114eeefc87e3f7/#dom-node-normalize
+  https://dom.spec.whatwg.org/commit-snapshots/ddfb52fde44069e2f77b839bdf114eeefc87e3f7/#concept-node-equals
