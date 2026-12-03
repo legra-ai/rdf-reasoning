@@ -190,3 +190,95 @@ fn xml_resource_boundaries_are_distinct_from_invalid_lexical_forms() {
         Err(RdfXmlLiteralError::TooManyNodes)
     );
 }
+
+/// Per-literal storage must share a declared namespace URI across repeated expanded names.
+#[test]
+fn repeated_expanded_names_share_large_namespace_bytes() {
+    let uri = format!("urn:{}", "a".repeat(32768));
+    let input = format!("<r xmlns:p='{uri}'>{}</r>", "<p:e/>".repeat(256));
+    let parsed = value(&input);
+    let Node::Element(root) = &parsed.nodes[0] else {
+        panic!("root element")
+    };
+    let Node::Element(first) = &root.children[0] else {
+        panic!("first child")
+    };
+    for child in &root.children {
+        let Node::Element(child) = child else {
+            panic!("child element")
+        };
+        assert!(std::sync::Arc::ptr_eq(&first.namespace, &child.namespace));
+        assert_eq!(child.namespace.as_ref(), uri);
+    }
+}
+
+/// XML1.1 §2.11 and §3.3.3 apply in every literal content location, before reference expansion.
+#[test]
+fn line_end_and_reference_rules_apply_in_attributes_comments_pi_and_cdata() {
+    assert_eq!(
+        value("<r a='x\r\u{85}y'><!--x\r\u{85}y--><?t x\r\u{85}y?><![CDATA[x\r\u{85}y]]></r>"),
+        value("<r a='x y'><!--x\ny--><?t x\ny?><![CDATA[x\ny]]></r>")
+    );
+    let parsed = value("<r a='&#x9;&#xA;&#xD;'/>");
+    let Node::Element(root) = &parsed.nodes[0] else {
+        panic!("element")
+    };
+    assert_eq!(root.attributes.values().next().unwrap(), "\t\n\r");
+    assert_ne!(parsed, value("<r a='\t\n\r'/>"));
+    assert_eq!(value("&#x61;&#x62;"), value("ab"));
+    assert!(value("").nodes.is_empty());
+    assert_ne!(value("a<![CDATA[]]>b"), value("ab"));
+    assert!(RdfXmlLiteralValue::parse_lexical("<![CDATA[&#0;]]><!--&#0;--><?t &#0;?>").is_ok());
+}
+
+/// Namespaces1.0 §6 scopes declarations to their element, including empty-element and sibling boundaries.
+#[test]
+fn namespace_shadowing_is_popped_at_empty_and_ordinary_end_tags() {
+    let parsed = value("<r xmlns:p='urn:outer'><a xmlns:p='urn:inner'><p:e/></a><p:e/></r>");
+    let Node::Element(root) = &parsed.nodes[0] else {
+        panic!("root")
+    };
+    let Node::Element(a) = &root.children[0] else {
+        panic!("a")
+    };
+    let Node::Element(inner) = &a.children[0] else {
+        panic!("inner")
+    };
+    let Node::Element(outer) = &root.children[1] else {
+        panic!("outer")
+    };
+    assert_eq!(inner.namespace.as_ref(), "urn:inner");
+    assert_eq!(outer.namespace.as_ref(), "urn:outer");
+    assert!(RdfXmlLiteralValue::parse_lexical("<r><a xmlns:p='urn:inner'/><p:e/></r>").is_err());
+}
+
+/// XML1.1 §2.3 / Namespaces1.0 QName: exact NameStartChar ranges and added continuation characters.
+#[test]
+fn xml_name_unicode_boundary_ranges_and_ncname_positions_are_checked() {
+    for code in [
+        0xc0, 0xd6, 0xd8, 0xf6, 0xf8, 0x2ff, 0x370, 0x37d, 0x37f, 0x1fff, 0x200c, 0x200d, 0x2070,
+        0x218f, 0x2c00, 0x2fef, 0x3001, 0xd7ff, 0xf900, 0xfdcf, 0xfdf0, 0xfffd, 0x10000, 0xeffff,
+    ] {
+        let c = char::from_u32(code).unwrap();
+        assert!(
+            RdfXmlLiteralValue::parse_lexical(&format!("<{c}/>")).is_ok(),
+            "{code:x}"
+        );
+    }
+    for code in [
+        0xb7, 0xd7, 0xf7, 0x300, 0x36f, 0x37e, 0x200b, 0x200e, 0x206f, 0x2190, 0x2bff, 0x2ff0,
+        0x3000, 0xe000, 0xf8ff, 0xfdd0, 0xfdef, 0xfffe, 0xf0000,
+    ] {
+        let c = char::from_u32(code).unwrap();
+        assert_eq!(
+            RdfXmlLiteralValue::parse_lexical(&format!("<{c}/>")),
+            Err(RdfXmlLiteralError::InvalidLexical),
+            "{code:x}"
+        );
+    }
+    for c in [
+        '0', '-', '.', '\u{b7}', '\u{300}', '\u{36f}', '\u{203f}', '\u{2040}',
+    ] {
+        assert!(RdfXmlLiteralValue::parse_lexical(&format!("<a{c}/>")).is_ok());
+    }
+}
