@@ -62,7 +62,7 @@ invalidity and do not establish an inconsistent graph. Stop on the first error
 and return no partial value. Namespaces, frames and DOM children are bounded by
 these caps; callers still own input transport and retained-value budgets.
 
-Ten requirement-specific Rust unit tests cover normalized identity, namespace
+Eleven requirement-specific Rust unit tests cover normalized identity, namespace
 and attribute behavior, XML 1.1 character/EOL/reference distinctions, QName
 Unicode boundaries, balanced/self-contained admission, checked JSON/Postcard,
 exact resource boundaries and shared large namespace bytes. This adds no HTML

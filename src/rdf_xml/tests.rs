@@ -21,6 +21,7 @@ fn xml_value_identity_uses_normalized_nodes_and_preserves_lexical_spelling() {
     assert_ne!(a.lexical(), b.lexical());
     assert_ne!(value("ab"), value("a<!--c-->b"));
     assert_ne!(value("<?t a?>"), value("<?t b?>"));
+    assert_eq!(value("<?t   a?>"), value("<?t a?>"));
     assert_ne!(value("é"), value("e\u{301}"));
     assert_eq!(value(""), value(""));
     assert_eq!(value("\u{feff}"), value("&#xFEFF;"));
@@ -280,5 +281,26 @@ fn xml_name_unicode_boundary_ranges_and_ncname_positions_are_checked() {
         '0', '-', '.', '\u{b7}', '\u{300}', '\u{36f}', '\u{203f}', '\u{2040}',
     ] {
         assert!(RdfXmlLiteralValue::parse_lexical(&format!("<a{c}/>")).is_ok());
+    }
+}
+
+/// Semantic transport cannot bypass resource limits after lexical UTF-8 decoding.
+#[test]
+fn binary_and_json_transport_reapply_xml_depth_and_node_budgets() {
+    let deep = format!(
+        "{}{}",
+        "<a>".repeat(RDF_XML_LITERAL_MAX_DEPTH + 1),
+        "</a>".repeat(RDF_XML_LITERAL_MAX_DEPTH + 1)
+    );
+    let nodes = "<!---->".repeat(RDF_XML_LITERAL_MAX_NODES + 1);
+    for lexical in [deep, nodes] {
+        assert!(
+            postcard::from_bytes::<RdfXmlLiteralValue>(&postcard::to_allocvec(&lexical).unwrap())
+                .is_err()
+        );
+        assert!(
+            serde_json::from_str::<RdfXmlLiteralValue>(&serde_json::to_string(&lexical).unwrap())
+                .is_err()
+        );
     }
 }
