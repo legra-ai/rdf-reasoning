@@ -643,3 +643,37 @@ This is a separate semantic value API. It does not alter RDF term equality,
 expand the default `Rdf12Datatype` map or presets, add a graph consistency
 checker, or implement HTML/XMLLiteral semantics. See
 [ADR 0025](docs/decisions/0025-rdf-json-values.md) for the exact contract.
+
+## RDF 1.2 XMLLiteral interpretation
+
+`RdfXmlLiteralValue` maps self-contained XML 1.1 content to normalized DOM value
+identity under Namespaces in XML 1.0 Third Edition. It retains original lexical
+spelling separately. Namespace declarations and element prefixes matter;
+attribute order and attribute prefix do not. CDATA, comments and processing
+instructions retain their distinct node identities.
+
+```rust
+use rdf_reasoning::RdfXmlLiteralValue;
+
+let first = RdfXmlLiteralValue::parse_lexical("a&amp;b<e b='2' a='1'/>")?;
+let second = RdfXmlLiteralValue::parse_lexical("a&#38;b<e a=\"1\" b=\"2\"></e>")?;
+assert_eq!(first, second);
+assert_ne!(first.lexical(), second.lexical());
+assert!(RdfXmlLiteralValue::parse_lexical("<p:e/>").is_err());
+assert_ne!(RdfXmlLiteralValue::parse_lexical("<![CDATA[a]]>")?,
+           RdfXmlLiteralValue::parse_lexical("a")?);
+# Ok::<(), rdf_reasoning::RdfXmlLiteralError>(())
+```
+
+Constructor and JSON/Postcard decoding apply the same lexical and resource
+checks. Literal XML 1.1 line endings are normalized before references expand;
+attribute literal whitespace becomes spaces while referenced whitespace is
+retained. Declarations, DTDs and external entities are outside self-contained
+content and are rejected.
+
+The public `RDF_XML_LITERAL_MAX_BYTES`, `RDF_XML_LITERAL_MAX_DEPTH` and
+`RDF_XML_LITERAL_MAX_NODES` limits bound each value. Resource refusal is distinct
+from lexical invalidity. This implements the RDF 1.2 mapping, independently of
+RDF term identity, datatype-map recognition, presets and graph consistency. It
+does not claim the RDF 1.1 XML 1.0 mapping or HTML semantics. See
+[ADR 0026](docs/decisions/0026-rdf12-xml-literal-values.md) for the exact contract.
