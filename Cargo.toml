@@ -15,6 +15,8 @@ build = "build.rs"
 include = ["Cargo.toml", "build.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT", "src/**/*.rs", "tests/**/*.rs", "tests/fixtures/*.json"]
 
 [dependencies]
+quick-xml = "=0.42.0"
+iri-rfc3987 = "=0.3.10"
 serde_json = { version = "1", features = ["raw_value"] }
 num-bigint = "0.5.1"
 datalog-structural-model = "=3.2.9"

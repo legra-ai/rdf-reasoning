@@ -22,6 +22,7 @@ mod rdf12_literal;
 mod rdf12_occurrence;
 mod rdf12_proposition;
 mod rdf_json;
+mod rdf_xml;
 mod rule;
 
 pub use list::{ListRuleId, RDF_LIST_MEMBER_RELATION};
@@ -56,3 +57,8 @@ pub use rule::{RuleId, TRIPLE_RELATION};
 
 #[cfg(test)]
 mod rdf_json_tests;
+
+pub use rdf_xml::{
+    RDF_XML_LITERAL_MAX_BYTES, RDF_XML_LITERAL_MAX_DEPTH, RDF_XML_LITERAL_MAX_NODES,
+    RdfXmlLiteralError, RdfXmlLiteralValue,
+};
