@@ -97,7 +97,7 @@ fn constant_output_extensions_remain_finite_under_equality() {
         let certificate = program
             .check_weak_acyclicity_with_equality_mode(EqualityMode::SameAs)
             .unwrap();
-        assert_eq!(certificate.law_version().get(), 3);
+        assert_eq!(certificate.law_version().get(), 4);
         assert_eq!(certificate.equality_mode(), EqualityMode::SameAs);
         let nested = vec![vec![certificate]];
         assert_eq!(
@@ -129,7 +129,7 @@ fn catalogue_certificates_serialize_their_producing_law_and_mode() {
         let certificate = preset.program().check_weak_acyclicity().unwrap();
         let identity: EvidenceIdentity =
             serde_json::from_str(&serde_json::to_string(&certificate).unwrap()).unwrap();
-        assert_eq!(identity.law_version.get(), 3);
+        assert_eq!(identity.law_version.get(), 4);
         assert_eq!(identity.equality_mode, EqualityMode::Default);
     }
 }
@@ -137,7 +137,7 @@ fn catalogue_certificates_serialize_their_producing_law_and_mode() {
 fn violations_serialize_their_producing_law_and_mode() {
     let identity: EvidenceIdentity =
         serde_json::from_str(&serde_json::to_string(&violation()).unwrap()).unwrap();
-    assert_eq!(identity.law_version.get(), 3);
+    assert_eq!(identity.law_version.get(), 4);
     assert_eq!(identity.equality_mode, EqualityMode::Default);
 }
 

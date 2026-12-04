@@ -96,9 +96,9 @@ dependencies = [
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.9"
+version = "3.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "739fe694a779d76e44d3a9ab54fd18a589fb2bb68b63dffbe2e999a8970a8352"
+checksum = "967decb8d399f2be8be873062155bb53a4b25c66ccac4743577c82947f44da3f"
 dependencies = [
  "blake3",
  "rhusky",
