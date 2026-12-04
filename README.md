@@ -56,12 +56,18 @@ reasoner must implement the selected semantics and reject unsupported
 capabilities before execution. A construct being representable in the model
 does not establish execution support in every reasoner.
 
-The model's weak-acyclicity analysis uses termination law 3, accounting for
+The model's weak-acyclicity analysis uses termination law 4, accounting for
 clock-dependent value invention and the selected equality regime. `validate_for`
 uses the profile's equality mode; direct callers can select it with
 `check_weak_acyclicity_with_equality_mode`. Equality may merge constant tags that
 otherwise separate recursive generators. Failing this sufficient criterion is
-not proof that every evaluation diverges. Certificates and violations require
+not proof that every evaluation diverges. Positive atom sources are visible
+throughout each body scope, including before their literal position: an earlier
+`BIND` still carries invention edges from a later positive source. Derived
+bindings remain ordered and aggregate inner scopes remain independent. This
+corrects certificates that previously omitted those sources.
+
+Certificates and violations require
 both the current `law_version` and their producing `equality_mode` in JSON/Postcard;
 missing or unsupported evidence is rejected. Read the stored identity through
 its getters and recompute cached contracts for the matching program/profile.

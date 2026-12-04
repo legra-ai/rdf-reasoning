@@ -97,8 +97,8 @@ fn catalogue_certificates_explicitly_identify_the_clock_aware_law() {
     for preset in Preset::ALL {
         let certificate = preset.program().check_weak_acyclicity().unwrap();
         let json = serde_json::to_value(&certificate).unwrap();
-        assert_eq!(json["law_version"], 3);
-        assert_eq!(certificate.law_version().get(), 3);
+        assert_eq!(json["law_version"], 4);
+        assert_eq!(certificate.law_version().get(), 4);
     }
 }
 
