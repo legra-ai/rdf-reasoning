@@ -1,42 +1,26 @@
 # ADR 0020: Positive default-map datatype conflicts
 
-The engine and Datalog model owners agreed exactly three canonical unordered
-pairs: xsd:string/rdf:langString, xsd:string/rdf:dirLangString, and
-rdf:langString/rdf:dirLangString. The pinned RDF 1.2 semantics assigns distinct
-string, language-pair and directional-triple value spaces; RDF section 8 and
-RDFS section 9 fix their rdf:type class extensions. One member in two of these
-classes is therefore inconsistent. Do not generalize this to arbitrary datatype
-IRIs or derive recognition from user datatype declarations.
+The [RDF 1.2 datatype interpretations](https://www.w3.org/TR/2026/CRD-rdf12-semantics-20260924/#D_interpretations)
+assign distinct value spaces to strings, language pairs, and directional
+triples. One member in two of these datatype classes makes the source
+inconsistent. [The default recognition map](0016-rdf12-default-datatypes.md)
+fixes which classes this decision covers.
 
-Rdf12DatatypeConflictId enumerates those pairs with ALL, name, datatypes,
-witness_relation and definition. Names are implementation diagnostics, not
-invented W3C rule labels. Each checked positive Rule has two fixed rdf:type
-premises and a dedicated unary non-RDF diagnostic head projecting the exact
-shared member key. Both class IRIs are constants; different member keys are
-not guessed equal from lexical resemblance or a unique-name assumption.
-No missing premise proves nonmembership. No denial IR or preset is added.
+`Rdf12DatatypeConflictId` enumerates the unordered pairs
+`xsd:string`/`rdf:langString`, `xsd:string`/`rdf:dirLangString`, and
+`rdf:langString`/`rdf:dirLangString`. Each checked positive clause joins
+two `rdf:type` premises with fixed class IRIs and emits the exact shared
+member key in a dedicated unary diagnostic relation. Its name identifies a
+library diagnostic. Graph datatype declarations, different keys, and missing
+premises provide no conflict evidence. The diagnostic stays outside RDF.
 
-The executor checks the selected source closure, including source-scoped
-nonempty datatype witnesses and source-derived memberships, before introducing
-target-context premises. Preserve both exact ground memberships, diagnostic ID,
-scope and derivation evidence. Target-local context must not contaminate source
-consistency. Lexical errors and unsupported recognition retain their separate
-source/target policies. Do not manufacture an RDF assertion for a diagnostic.
+The executor checks selected source closure before admitting target context.
+Source closure includes [source-scoped nonempty-class witnesses](0018-rdf12-existential-requirements.md)
+and derived memberships. Evidence preserves both exact ground memberships,
+the diagnostic ID, scope, and derivation. Lexical validity and unsupported
+recognition follow their own source or target policies.
 
-Both asserted and inferred memberships may reside outside memory. Executors
-must probe their authoritative async source/store and reload evicted facts;
-cache misses do not establish absence. Bounded joins, cancellation, read errors
-and budget exhaustion remain explicit, never a false consistent/not-entailed
-answer. This library allocates only finite rule metadata and owns no store,
-Tokio runtime, graph collection or execution state. Consumers must separately
-test eviction/reload and failure behavior across their own execution strategies.
-
-Test-first fixtures cover all three pairs and premise order, exact shared keys,
-missing/different members, unknown datatypes despite declarations, user RDF
-using a diagnostic IRI, and checked nested JSON/Postcard with unsafe heads
-rejected. A no-literal-data subclass fixture combines the shared rdfD1a class
-descriptor with rdfs9 and the conflict clause. Witness allocation and complete
-consistency/execution certification remain separate consumer obligations.
-
-Source: https://www.w3.org/TR/2026/CRD-rdf12-semantics-20260924/
-sections 7, 8 and 9.
+The executor reads authoritative asserted and inferred membership, including
+evicted facts, through bounded asynchronous access. It reports cancellation,
+read errors, and budget exhaustion explicitly. The library allocates finite
+rule metadata. Checked nested JSON and Postcard reject unsafe rule heads.
