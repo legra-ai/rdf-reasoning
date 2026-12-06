@@ -26,6 +26,17 @@ class ReleaseCredentialTests(unittest.TestCase):
             with self.subTest(step=step):
                 self.assertIn("          breaking-change-bump: minor\n", step)
 
+    def test_feature_and_breaking_releases_are_not_capped_to_patch(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/ci.yml").read_text()
+        calls = [step for step in re.split(r"^      - ", workflow, flags=re.MULTILINE)
+                 if step.startswith("uses: legra-ai/github-actions/.github/actions/prepare-cargo-release@")]
+        self.assertEqual(len(calls), 2, "Both planning and preparation must honor release policy")
+        for step in calls:
+            with self.subTest(step=step):
+                self.assertIn("          release-bump: conventional\n", step)
+                self.assertIn("          breaking-change-bump: minor\n", step)
+
     def test_release_credentials_are_only_requested_on_main(self):
         writers = [step for step in self.steps if "id: writer\n" in step]
         self.assertEqual(len(writers), 1)
