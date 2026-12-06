@@ -56,6 +56,15 @@ reasoner must implement the selected semantics and reject unsupported
 capabilities before execution. A construct being representable in the model
 does not establish execution support in every reasoner.
 
+Custom programs may represent ordered `BindExpr::Coalesce` operands using the
+exact `BindingKind::Coalesce` capability. An implementing evaluator selects the
+first operand that succeeds and skips later operands; no successful operand
+means the expression is undefined. Static checks still inspect every operand
+for variable safety, nested requirements, structural limits, and termination.
+The new exhaustive enum variant requires explicit handling when adopting the
+shared model. This does not change any RDF/OWL preset or establish execution
+support in a consuming reasoner.
+
 The model's weak-acyclicity analysis uses termination law 5, accounting for
 clock-dependent value invention and the selected equality regime. `validate_for`
 uses the profile's equality mode; direct callers can select it with
