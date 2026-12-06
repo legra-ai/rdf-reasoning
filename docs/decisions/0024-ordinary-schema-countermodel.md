@@ -1,12 +1,12 @@
-# ADR 0024: Ordinary schema regression cases and a countermodel contract
+# ADR 0024: Ordinary schema countermodel contract
 
-Accepted for authored regression data and the explicitly bounded semantic
-contract below. No executor, new rule, selector or public Rust API is added.
+A negative entailment answer for ordinary data under default-map RDFS requires
+a justified countermodel, an interpretation that satisfies the source and
+falsifies the target. This contract covers the admitted source fragment
+below, under [RDF 1.2 Semantics §§5, 8 and 9](https://www.w3.org/TR/2026/CRD-rdf12-semantics-20260924/).
+An ordinary predicate has an IRI outside the RDF, RDFS, and XSD namespaces.
 
-## The measured gap
-
-Revision 4 appends four cases to revision 3's unchanged twenty cases. The source
-of three cases is:
+For example, consider this source:
 
 ```turtle
 @prefix : <urn:example:> .
@@ -26,27 +26,18 @@ of `:q` and `:r`, and class typing of `:C` and `:D`. It does not entail
 that last answer to true. The domain declaration makes `:r` a property, so
 absence of property typing cannot explain the negative case.
 
-An unchanged `inference-engine` executor at
-`6fee17d210582804db794a2dc11afab9605eb5dc` executed the proposed data in an
-isolated source export. Only test manifest identity/count checks were adapted.
-The original twenty and the three new positive controls passed; the new negative
-returned `Unsupported(CompleteEntailmentDecision)`. A regression requiring its
-actual negative verdict failed. This is a missing decision certificate, not a
-demonstrated false engine verdict. Expected fixture values only grade observed
-results; they never select execution steps.
-
 ## Source admission for the model
 
-The source is literal-free normative RDF. An ordinary IRI is outside the RDF,
-RDFS and XSD namespaces. This contract admits ordinary-predicate data, including
-scoped blanks and nested object triple terms, and these asserted schema roots:
+The source is a standard RDF graph without literals. It can contain data with
+ordinary predicates, scoped blank nodes, and nested object triple terms. It can
+also contain these schema statements as asserted triples:
 
 - `p subPropertyOf q`, with ordinary named `p` and `q`.
 - `C subClassOf D`, with ordinary named `C` and `D`.
 - `p domain C` and `p range C`, with ordinary named property and class names.
 - A normative subject's `rdf:type` membership in an ordinary named class.
 - An ordinary named property's explicit `rdf:type rdf:Property` declaration.
-- The previously defined fixed Resource-to-Class and Proposition-to-Property
+- The fixed Resource-to-Class and Proposition-to-Property
   subclass statements, when present.
 
 Other asserted reserved-predicate roots are outside this contract. In
@@ -64,11 +55,12 @@ generally be assigned the universal extension used below.
 
 Use distinct named denotations and fresh source blank atoms, preserving the fixed
 mandatory datatype objects and literal values. Close the universe under a free,
-injective ternary constructor. Choose `IP = IC = IR`, so every appearing triple
-term is defined. This is one allowed model, not a unique-name requirement.
+injective ternary constructor. Choose the same set for properties (`IP`), classes (`IC`), and resources
+(`IR`), so every appearing triple term is defined. Distinct denotations are choices in this countermodel.
 
-Give every ordinary class extension `IR`. Retain the exact default datatype
-value spaces and `Literal = LV`. Datatype contains the three recognized datatype
+Give every ordinary class the full resource set `IR` as its extension.
+Retain the exact default datatype value spaces and give `rdfs:Literal`
+the set of literal values `LV` as its extension. Datatype contains the three recognized datatype
 objects, ContainerMembershipProperty contains the canonical `rdf:_n`
 denotations, and Proposition contains exactly the constructor image.
 Resource, Class and Property have extension `IR`. Class and binary property
@@ -85,7 +77,7 @@ ordinary. The resulting property extensions satisfy every inclusion condition.
 Define type membership from the class extensions. Include all asserted ordinary
 subclass edges, any admitted fixed source subclass edges and the required
 standard subclass pairs in the generators of the transitive subclass relation.
-All new ordinary-class inclusions hold between universal extensions. Include
+All ordinary-class inclusions hold between universal extensions. Include
 the admitted ordinary domain/range pairs alongside the standard axioms; their
 ordinary class extensions contain every required endpoint. The standard
 meta-domain/range constraints still hold. The narrow Literal ranges of
@@ -96,8 +88,8 @@ extensions at their endpoints. Standard class inclusions preserve their fixed
 subsets of `IR` and `LV`.
 Thus this is a default-map RDFS interpretation satisfying every admitted source.
 
-For the concrete negative case, the ordinary graph has `p -> q` and no incoming
-path carrying data to `r`. Choose `IEXT(p) = IEXT(q) = {(a,b)}` and
+For the example, the ordinary graph has `p -> q` and no incoming
+path carrying data to `r`. Choose property extensions `IEXT(p) = IEXT(q) = {(a,b)}` and
 `IEXT(r) = {}`. The universal extensions of `C` and `D` satisfy their declarations
 and inclusion. The source is true and `a r b` is false. Adding `q -> r` requires
 the data pair in `r`, which explains the positive bridge control.
@@ -110,35 +102,25 @@ positive proof through subproperty inference. Failure of an ordinary-predicate
 projection can refute a larger target; projection success does not settle its
 remaining standard constraints.
 
-## Implementation obligations
+## Executor obligations
 
-Do not merely broaden the old source whitelist. Its asserted-only projection
-would incorrectly refute a derived edge such as `a q b`. Matching must use the
-appropriate complete ordinary property extension, through a justified core
-closure or equivalent complete reachability procedure.
+Ordinary target matching must use the complete selected ordinary property
+extension. The executor computes it through justified core closure or
+equivalent complete reachability, including edges inferred from source
+data. A property or triple-term certificate must include the property
+evidence from admitted subproperty endpoints and domain and range subjects.
+A certificate with a narrower property base applies only to its own
+admitted sources.
 
-Selective property and triple-term certificates also need a broader
-required-property base: subproperty endpoints and domain/range property subjects
-are properties even when they never appear as data predicates or explicit
-property declarations. Alternatively keep those certificates gated to their
-narrower admitted sources. The metamodel positive control protects this boundary.
+Source admission and absence proofs use authoritative selected snapshots,
+including evicted asserted or inferred facts. Read failures, cancellation,
+exceeded budgets, and incomplete closure are errors. Adapters stream,
+spill, or explicitly bound reachability and inferred working state.
+Quoted contents stay outside asserted roots. Consumers verify late failures
+and persisted insert, delete, and reload transitions.
 
-All source admission and absence proofs use authoritative selected snapshots,
-including evicted asserted/inferred facts where relevant to that selected view.
-Read failures, cancellation, exceeded budgets and incomplete closure are errors,
-not negative decisions. Reachability and inferred working state must be streamed,
-spilled or explicitly bounded with errors; the shared crate collects no graph.
-Quoted contents are never promoted to asserted roots. Consumers must separately
-test late failures and persisted insert/delete/reload transitions.
-
-The shared metadata tests validate identity, the negative/bridge pairing and
-JSON/Postcard transport. They do not parse Turtle or execute these proofs. This
-is a source-consistency model and ordinary-data criterion for the admitted
-fragment, not a complete consistency classifier, general class-membership
-decision procedure or full RDFS certification. Official conformance remains
-separate from these independently authored cases.
-
-Sources:
-- [RDF 1.2 Semantics, pinned 24 September 2026 draft, sections 5, 8 and 9](https://www.w3.org/TR/2026/CRD-rdf12-semantics-20260924/).
-- [ADR 0001: portable rules and adapter responsibilities](0001-portable-rdf-rules.md).
-- [ADR 0022: authored fixture data and consumer execution](0022-authored-entailment-fixtures.md).
+[Portable regression cases](0022-authored-entailment-fixtures.md) exercise
+the negative and positive bridge outcomes. The countermodel establishes
+source consistency and an ordinary-data decision criterion for this
+fragment. General class-membership decisions and full RDFS conformance
+require their applicable semantic evidence.

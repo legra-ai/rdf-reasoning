@@ -1,13 +1,10 @@
 # ADR 0014: Flat OWL contradiction clauses as explicit diagnostic relations
 
-Implement seven missing flat OWL 2 RL/RDF Second Edition (2012) contradiction
-clauses through existing checked positive Datalog Rule definitions. The Datalog
-owner agreed to dedicated non-RDF auxiliary witness relations, following the
-published numeric type-violation pattern. A generic denial-constraint IR is a
-separate contract, not a prerequisite for these semantic catalogue entries.
-
-Use stable rule identifiers and distinct urn:rdf-reasoning:owl-violation:
-relation names. Their ordered projections are:
+[`OwlContradictionRuleId`](https://docs.rs/rdf-reasoning/latest/rdf_reasoning/enum.OwlContradictionRuleId.html)
+identifies seven [OWL 2 RL/RDF contradiction rules](https://www.w3.org/TR/2012/REC-owl2-profiles-20121211/#Reasoning_in_OWL_2_RL_and_RDF_Graphs).
+Each checked positive Datalog rule emits a diagnostic witness, a tuple of
+exact bound RDF terms in a dedicated non-RDF relation under
+`urn:rdf-reasoning:owl-violation:`.
 
 | Clause | Witness operands |
 | --- | --- |
@@ -19,31 +16,15 @@ relation names. Their ordered projections are:
 | cls-com | c1, c2, x |
 | cls-nothing2 | x |
 
-Preserve exact bound RDF identity and selected source scope. Every premise is
-positive evidence. Missing facts never prove inconsistency; do not use closed
-world negation, a unique-name assumption, host numeric comparison or extra
-inequality guards. eq-diff1 matches asserted or derived sameAs and differentFrom
-for the same ordered pair. Equality generation/replacement is separately
-selected; a consumer checking consistency must include its selected equality
-closure. No representative-compression or cross-scope join is implied.
+Each premise requires positive evidence in the selected source scope.
+`eq-diff1` matches asserted or derived `owl:sameAs` and
+`owl:differentFrom` for the same ordered pair. Consistency checking includes
+the selected equality closure. Joins preserve exact term identity and require
+only the premises and guards specified by the clause.
 
-Heads are diagnostic relations, not RDF triples containing false, owl:Nothing
-assertions or ordinary inferred statements. Consumers must explicitly admit the
-diagnostic contract and implement bounded reporting/termination. Ordinary
-positive Datalog syntax validation does not certify witness execution or an
-inconsistency reporter. Keep all existing preset selections and exclusions.
-
-Identical tuples have ordinary relation-set identity. Reporting order, witness
-multiplicity, explanations and provenance are not encoded; consumers own these
-policies and must not materialize a graph-sized witness report. Only finite
-metadata is allocated here: seven rules with at most three body atoms and four
-head operands. No evaluator or graph storage enters this crate.
-
-Test-first independent fixtures cover every clause, removal of every essential
-premise, incorrect joins and empty input. Checked nested JSON/Postcard tests
-reject unsafe heads and unknown identities. These seven entries do not establish
-complete OWL-RL support: list-dependent violations, cardinalities, negative
-property assertions, remaining datatype semantics and executable consumers are
-still separate obligations.
-
-Source: https://www.w3.org/TR/2012/REC-owl2-profiles-20121211/#Reasoning_in_OWL_2_RL_and_RDF_Graphs
+The executor explicitly admits the diagnostic relation and controls bounded
+reporting and termination. Witnesses have relation-set identity and stay
+outside RDF assertion output. Ordering, multiplicity, explanations, and
+provenance are caller policies. The library stores only finite rule metadata:
+seven rules with at most three body atoms and four head operands. Checked JSON
+and Postcard reject unsafe heads and unknown identities.

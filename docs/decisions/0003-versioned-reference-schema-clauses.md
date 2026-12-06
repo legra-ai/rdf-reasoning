@@ -1,28 +1,19 @@
 # ADR 0003: Version reference quirks separately from standard semantics
 
-Accepted for the owlrl 7.6.2 flat schema differences.
+[`Owlrl762RuleId`](https://docs.rs/rdf-reasoning/latest/rdf_reasoning/enum.Owlrl762RuleId.html)
+identifies eight flat schema clauses from
+[`owlrl` 7.6.2's schema routine](https://owl-rl.readthedocs.io/en/stable/_modules/owlrl/OWLRL.html#OWLRL_Semantics).
+They suppress selected reflexive conclusions and give `rdf:Property`
+self-equivalence alongside object and datatype properties. Standard rule
+identities denote their full generalized consequences.
 
-Standard relational clauses retain their complete generalized consequences.
-The Python reference's schema routine suppresses selected reflexive conclusions
-and additionally treats rdf:Property alongside object/datatype properties for
-self-equivalence. These choices must not redefine standard rule identities.
+Each compatibility clause derives from a standard clause with an exact-term
+`Ne` guard or an additional property-equivalence conclusion. The shared Datalog
+constructor checks each rule. `Ne` compares structural term identity.
+JSON and Postcard use checked versioned identities and reject unknown or
+unversioned forms.
 
-Expose eight Owlrl762RuleId clauses with versioned Serde identities. Reconstruct
-them from the standard catalogue, using exact-term Ne guards or the additional
-property-equivalence conclusion. Validate every resulting rule with the shared
-Datalog constructor. Ne compares structural term identity; it does not implement
-datatype-value inequality or invoke Python conversion code.
-
-Tests distinguish standard reflexivity from the reference guards, preserve
-nonreflexive consequences and round-trip every identifier and checked rule in
-JSON and Postcard. Unknown and unversioned identities fail. These clauses model
-relational consequences, not witness multiplicity or arbitrary Python callback
-ordering, and do not constitute complete reference compatibility.
-
-The selected standard presets do not include these clauses. An adapter must
-select compatibility behavior deliberately and must implement its exact filter
-operations before accepting the rule. Storage, round scheduling and Python API
-lifecycle remain separate contracts.
-
-Reference evidence: owlrl 7.6.2 OWLRL_Semantics._schema_vocabulary, independently
-compared with the standard clauses; no reference implementation was copied.
+An adapter selects the reference clauses explicitly and implements their exact
+filters. The clauses specify relational consequences. The adapter owns
+witness multiplicity, callback ordering, storage, round scheduling, and Python
+API lifecycle. Standard presets select standard clauses.

@@ -1,24 +1,16 @@
-# ADR 0013: Exact subclass preset for the first portable engine slice
+# ADR 0013: Exact RDFS subclass preset
 
-The inference-engine consumer initially executes membership inheritance and
-subclass transitivity using shared RuleId::Rdfs9 and RuleId::Rdfs11 definitions.
-Expose that exact selection as Preset::RdfsSubclass, serialized and parsed as
-rdfs-subclass. Do not broaden it to the fourteen-clause rdfs-core contract or
-make a full RDFS claim. Existing presets keep their meaning.
+[`Preset::RdfsSubclass`](https://docs.rs/rdf-reasoning/latest/rdf_reasoning/enum.Preset.html#variant.RdfsSubclass)
+selects exactly two checked RDFS rules in deterministic order. `rdfs9`
+inherits class membership along subclass edges, and `rdfs11` makes subclass
+edges transitive. Parsing and serialization use the selector `rdfs-subclass`.
 
-Compile the same two checked definitions in deterministic order. New explicit
-OtherRdfsRules and OwlRules exclusions identify the remaining structural and
-OWL clauses; retain the specific axiom/datatype/container/simple-entailment,
-equality/list/cardinality/inconsistency exclusions. The engine independently
-admits and implements the required tuple domain and execution capabilities.
-This crate supplies no execution, graph scope, provenance or storage policy.
+The preset explicitly excludes the other structural RDFS rules, OWL rules,
+axioms, datatype and container rules, simple entailment, equality, lists,
+cardinality, and inconsistency rules. The broader `rdfs-core` selector
+defines its own fourteen-clause selection. Checked JSON and Postcard preserve
+the exact selection and exclusions and reject unsupported names and malformed
+selection objects.
 
-Tests first demonstrate the missing selector. Independent bounded fixed-point
-fixtures cover transitive membership, subclass cycles, disconnected classes,
-unrelated properties, absent Resource/domain consequences and empty input.
-Nested JSON and Postcard preserve exact selection and exclusions; unknown names
-and malformed selection objects fail. Existing generic tests validate compiled
-programs and checked transport for every preset.
-
-New public enum variants require downstream exhaustive matches to be updated;
-mark the change breaking and apply the authorized minor-release policy.
+The executor admits the required tuple domain and capabilities and owns
+execution, graph scope, provenance, and storage.
