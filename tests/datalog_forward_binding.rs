@@ -66,7 +66,7 @@ fn assert_finite(extension: Program, depth: usize, edges: usize) {
         value.rules.extend(extension.rules.clone());
         value.validate().unwrap();
         let certificate = value.check_weak_acyclicity().unwrap();
-        assert_eq!(certificate.law_version().get(), 4);
+        assert_eq!(certificate.law_version().get(), 5);
         assert_eq!(certificate.skolem_depth(), depth);
         assert_eq!(certificate.special_edges(), edges);
         let json = serde_json::to_string(&certificate).unwrap();
