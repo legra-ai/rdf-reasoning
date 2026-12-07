@@ -1,7 +1,9 @@
 """Verify the published archive includes and passes the repository test suite."""
 
+import json
 import os
 import pathlib
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -55,6 +57,24 @@ def main():
                 raise RuntimeError(f"Published archive omits tests: {', '.join(missing)}")
             verify_fixture_bytes(archive, root, stem, tests)
             archive.extractall(target / "unpacked", filter="data")
+
+        # Nested packages are excluded by Cargo. Materialize the shipped
+        # consumer template outside each source tree to test joint resolution.
+        for label, source in [("checkout", root), ("archive", target / "unpacked" / stem)]:
+            fixture = source / "tests/fixtures/shared-model-consumer"
+            consumer = target / f"consumer-{label}"
+            consumer.mkdir()
+            manifest = (fixture / "consumer.toml").read_text().replace(
+                '"__REASONING_ROOT__"', json.dumps(str(source))
+            )
+            (consumer / "Cargo.toml").write_text(manifest)
+            shutil.copyfile(fixture / "consumer.lock", consumer / "Cargo.lock")
+            shutil.copyfile(fixture / "consumer.rs", consumer / "consumer.rs")
+            subprocess.run(
+                ["cargo", "test", "--manifest-path", str(consumer / "Cargo.toml"),
+                 "--target-dir", str(target / "consumer-build")],
+                cwd=source, env=environment, check=True,
+            )
 
         # Execute from the extracted archive, with no repository test sources.
         unpacked = target / "unpacked" / stem

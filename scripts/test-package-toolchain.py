@@ -78,7 +78,10 @@ impl Rhusky {
 
         def output(command, **kwargs):
             if command == ["git", "ls-files", "tests/"]:
-                return "tests/fixture.rs\n"
+                return "tests/fixture.rs\n" + "\n".join(
+                    f"tests/fixtures/shared-model-consumer/{name}"
+                    for name in ["consumer.toml", "consumer.lock", "consumer.rs"]
+                ) + "\n"
             if command == ["rustup", "show", "active-toolchain"]:
                 return "1.99.1-test-host (directory override)\n"
             raise AssertionError(command)
@@ -92,16 +95,21 @@ impl Rhusky {
                 archive_path = target / "package" / f"{stem}.crate"
                 archive_path.parent.mkdir()
                 with tarfile.open(archive_path, "w:gz") as archive:
-                    content = b"// fixture"
-                    entry = tarfile.TarInfo(f"{stem}/tests/fixture.rs")
-                    entry.size = len(content)
-                    archive.addfile(entry, io.BytesIO(content))
+                    root = source.parents[1]
+                    payloads = {"tests/fixture.rs": b"// fixture"}
+                    for name in ["consumer.toml", "consumer.lock", "consumer.rs"]:
+                        relative = f"tests/fixtures/shared-model-consumer/{name}"
+                        payloads[relative] = (root / relative).read_bytes()
+                    for relative, content in payloads.items():
+                        entry = tarfile.TarInfo(f"{stem}/{relative}")
+                        entry.size = len(content)
+                        archive.addfile(entry, io.BytesIO(content))
             return subprocess.CompletedProcess(command, 0)
 
         with patch.object(module.subprocess, "check_output", side_effect=output), patch.object(module.subprocess, "run", side_effect=run):
             module.main()
         tests = [kwargs for command, kwargs in calls if command[:2] == ["cargo", "test"]]
-        self.assertEqual(len(tests), 2)
+        self.assertEqual(len(tests), 4)
         for kwargs in tests:
             self.assertEqual(kwargs.get("env", {}).get("RUSTUP_TOOLCHAIN"), "1.99.1-test-host")
 
