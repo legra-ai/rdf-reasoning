@@ -8,7 +8,6 @@ fn decimal_spellings_map_to_exact_values() {
         (".5", "5", -1),
         ("1.", "1", 0),
         ("-0.00", "0", 0),
-        (" \t\n-12.5\r ", "-125", -1),
     ] {
         assert_eq!(
             D::Decimal.parse_lexical(text).unwrap(),
@@ -16,7 +15,7 @@ fn decimal_spellings_map_to_exact_values() {
         );
     }
     assert_eq!(
-        D::Integer.parse_lexical(" +0001 ").unwrap(),
+        D::Integer.parse_lexical("+0001").unwrap(),
         D::Decimal.parse_lexical("1.0").unwrap()
     );
 }
@@ -24,8 +23,24 @@ fn decimal_spellings_map_to_exact_values() {
 #[test]
 fn malformed_lexical_forms_fail_without_coercion() {
     for text in [
-        "", "+", "-", ".", "+.", "1e2", "NaN", "INF", "1.2.3", "1 2", "1\t2", "١", "１", "\u{a0}1",
+        "",
+        "+",
+        "-",
+        ".",
+        "+.",
+        "1e2",
+        "NaN",
+        "INF",
+        "1.2.3",
+        "1 2",
+        "1\t2",
+        "١",
+        "１",
+        "\u{a0}1",
         "1\u{b}",
+        " 1 ",
+        "\t1\n",
+        " \t\n-12.5\r ",
     ] {
         assert_eq!(
             D::Decimal.parse_lexical(text),
@@ -33,7 +48,7 @@ fn malformed_lexical_forms_fail_without_coercion() {
             "{text:?}"
         );
     }
-    for text in ["1.0", ".5", "1e2", "--1", "+-1"] {
+    for text in ["1.0", ".5", "1e2", "--1", "+-1", " +0001 ", "\t1\n"] {
         assert_eq!(D::Integer.parse_lexical(text), Err(E::InvalidLexicalForm));
     }
     for datatype in [D::Real, D::Rational] {

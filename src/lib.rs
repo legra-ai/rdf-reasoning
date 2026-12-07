@@ -68,3 +68,6 @@ pub use rdf_xml::{
 mod xsd_boolean_tests;
 
 pub use xsd_boolean::{XSD_BOOLEAN_MAX_BYTES, XsdBooleanError, XsdBooleanValue};
+
+#[cfg(test)]
+mod numeric_requirement_tests;

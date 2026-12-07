@@ -3,12 +3,12 @@ use num_bigint::BigUint;
 use rdf_reasoning::{NumericLexicalError as E, OwlNumericDatatype as D, OwlNumericValue as V};
 
 #[test]
-fn valid_grammar_preserves_spaces_specials_and_signed_zero() {
-    for text in ["1", "+1.0", ".1e1", "1.E+0", " \t1e0\r\n"] {
+fn valid_grammar_preserves_target_spaces_specials_and_signed_zero() {
+    for text in ["1", "+1.0", ".1e1", "1.E+0"] {
         assert_eq!(D::Float.parse_lexical(text).unwrap(), V::from_float(1.0));
         assert_eq!(D::Double.parse_lexical(text).unwrap(), V::from_double(1.0));
     }
-    for text in ["INF", "+INF", " \n+INF\t"] {
+    for text in ["INF", "+INF"] {
         assert_eq!(
             D::Float.parse_lexical(text).unwrap(),
             V::from_float(f32::INFINITY)
@@ -48,9 +48,36 @@ fn valid_grammar_preserves_spaces_specials_and_signed_zero() {
 fn malformed_forms_are_rejected_before_host_parsing() {
     for datatype in [D::Float, D::Double] {
         for text in [
-            "", " ", "+", ".", "1e", "1E+", "e1", ".e1", "1e2e3", "1.2.3", "1 e2", "1\t2", "inf",
-            "Infinity", "INFINITY", "nan", "+NaN", "-NaN", "NaN(1)", "0x1p0", "1_0", "١", "１",
-            "\u{a0}1", "1\u{b}",
+            "",
+            " ",
+            "+",
+            ".",
+            "1e",
+            "1E+",
+            "e1",
+            ".e1",
+            "1e2e3",
+            "1.2.3",
+            "1 e2",
+            "1\t2",
+            "inf",
+            "Infinity",
+            "INFINITY",
+            "nan",
+            "+NaN",
+            "-NaN",
+            "NaN(1)",
+            "0x1p0",
+            "1_0",
+            "١",
+            "１",
+            "\u{a0}1",
+            "1\u{b}",
+            " 1 ",
+            "\t1\n",
+            " \t1e0\r\n",
+            " \n+INF\t",
+            " \tNaN\n",
         ] {
             assert_eq!(
                 datatype.parse_lexical(text),
@@ -199,7 +226,7 @@ mod relations;
 #[test]
 fn parsed_specials_feed_identity_rules_and_checked_transport() {
     let first = D::Float.parse_lexical("NaN").unwrap();
-    let second = D::Float.parse_lexical(" \tNaN\n").unwrap();
+    let second = V::from_float(f32::from_bits(0x7f800001));
     let other_space = D::Double.parse_lexical("NaN").unwrap();
     assert_eq!(first, second);
     assert_ne!(first, other_space);
