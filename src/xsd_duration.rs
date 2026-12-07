@@ -1,4 +1,6 @@
 //! Exact raw XSD duration lexical mappings, without calendar arithmetic.
+//!
+//! Membership follows the defining productions of XSD 1.1 §3.3.6.2.
 use crate::ExactNumber;
 use num_bigint::BigInt;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
