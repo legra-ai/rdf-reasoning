@@ -118,3 +118,6 @@ pub use xsd_duration::{
 
 #[cfg(test)]
 mod xsd_partial_calendar_tests;
+
+#[cfg(test)]
+mod xsd_partial_calendar_transport_tests;
