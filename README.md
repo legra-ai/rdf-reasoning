@@ -754,3 +754,32 @@ Postcard carry datatype selectors as full IRI strings and common values as
 lexical strings. Common-value decoding checks the `string` domain; consumers
 transport narrower selectors separately and check membership explicitly.
 See [ADR 0028](docs/decisions/0028-xsd-string-values.md).
+
+## XSD anyURI character values
+
+`XsdAnyUriValue` interprets the raw XSD 1.1 `anyURI` lexical space as an unchanged
+XML 1.1 character sequence. The datatype explicitly excludes generic IRI/URI
+and scheme-specific syntax constraints. It admits the empty string, relative
+references, spaces and even strings which are not syntactically valid IRIs.
+It does not trim whitespace, resolve references, normalize Unicode or URL case,
+or decode percent-escapes. Equality and hashing compare exact characters within
+this datatype.
+
+```rust
+use rdf_reasoning::XsdAnyUriValue;
+
+let value = XsdAnyUriValue::parse_lexical(" not an IRI \t")?;
+assert_eq!(value.value(), " not an IRI \t");
+assert_eq!(value.lexical(), value.value());
+assert_ne!(XsdAnyUriValue::parse_lexical("a%7e")?,
+           XsdAnyUriValue::parse_lexical("a~")?);
+# Ok::<(), rdf_reasoning::XsdAnyUriError>(())
+```
+
+`XSD_ANY_URI_MAX_BYTES` caps each original UTF-8 input at 1 MiB, with a resource
+error distinct from lexical invalidity. Checked nested JSON and Postcard encode
+the value as its lexical string and apply the same constructor on decode.
+Applications requiring legal IRIs or scheme semantics validate those contracts
+separately. This explicit interpreter does not expand the default datatype map,
+select a preset, or claim cross-primitive datatype relationships.
+See [ADR 0030](docs/decisions/0030-xsd-any-uri-values.md).

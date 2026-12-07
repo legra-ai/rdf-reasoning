@@ -24,6 +24,7 @@ mod rdf12_proposition;
 mod rdf_json;
 mod rdf_xml;
 mod rule;
+mod xsd_any_uri;
 mod xsd_boolean;
 mod xsd_string;
 
@@ -79,3 +80,8 @@ mod xsd_string_tests;
 mod xsd_string_transport_tests;
 
 pub use xsd_string::{XSD_STRING_MAX_BYTES, XsdStringDatatype, XsdStringError, XsdStringValue};
+
+#[cfg(test)]
+mod xsd_any_uri_tests;
+
+pub use xsd_any_uri::{XSD_ANY_URI_MAX_BYTES, XsdAnyUriError, XsdAnyUriValue};
