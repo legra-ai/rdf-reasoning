@@ -12,6 +12,7 @@ fn hash(value: &RdfJsonValue) -> u64 {
 }
 
 /// RDF 1.2 Concepts A.3: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-json> — Objects map to unordered maps; arrays map to ordered lists; escapes decode before identity.
+/// Requirement RDF12-JSON-VALUES: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-json>.
 #[test]
 fn json_value_identity_is_recursive_and_distinct_from_lexical_identity() {
     let a = value(r#"{"a":[1,"\u0062",null,true],"c":{}}"#);
@@ -26,6 +27,7 @@ fn json_value_identity_is_recursive_and_distinct_from_lexical_identity() {
 }
 
 /// RDF 1.2 Concepts A.3 and RFC7493 §§2.1,2.3: decoded duplicate names, noncharacters and lone surrogates are excluded.
+/// Requirement RDF12-JSON-VALUES: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-json>.
 #[test]
 fn json_lexical_admission_checks_ijson_without_repairing_input() {
     for invalid in [
@@ -56,6 +58,7 @@ fn json_lexical_admission_checks_ijson_without_repairing_input() {
 }
 
 /// RDF 1.2 Concepts A.3: JSON numbers map directly to xsd:double using nearest ties-to-even, including signed zero and overflow.
+/// Requirement RDF12-JSON-NUMBER-ROUNDING: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-json>.
 #[test]
 fn json_numbers_use_binary64_identity_without_integer_or_decimal_intermediates() {
     assert_eq!(value("9007199254740992"), value("9007199254740993"));
