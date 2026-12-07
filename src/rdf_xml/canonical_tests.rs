@@ -3,6 +3,8 @@ use crate::{
     Rdf11XmlCanonicalForm as Canonical, RdfXmlCanonicalError as Error, RdfXmlLiteralValue,
 };
 
+/// Requirement XML10-CHARACTERS: <https://www.w3.org/TR/2008/REC-xml-20081126/#charsets>
+/// Requirement XML10-LINE-ENDINGS: <https://www.w3.org/TR/2008/REC-xml-20081126/#sec-line-ends>
 #[test]
 fn canonical_xml10_preserves_nel_and_ls_and_rejects_xml11_only_references() {
     let input = "<a>\u{85}\u{2028}\r\u{85}&#xD;</a>";
@@ -17,6 +19,7 @@ fn canonical_xml10_preserves_nel_and_ls_and_rejects_xml11_only_references() {
     assert!(RdfXmlLiteralValue::parse_lexical("<a>&#x1;</a>").is_ok());
 }
 
+/// Requirement XMLC14N-ATTRIBUTE-ORDER-AND-ESCAPING: <https://www.w3.org/TR/2002/REC-xml-exc-c14n-20020718/#sec-Specification>
 #[test]
 fn canonical_output_sorts_attributes_expands_empty_tags_and_escapes_exactly() {
     let input = "<p:r xmlns:p='urn:r' xmlns:z='urn:unused' b='&#x9;&#xA;&#xD;&quot;&amp;&lt;>' a='v'><![CDATA[<&>\r]]>&#xD;</p:r>";
@@ -26,6 +29,7 @@ fn canonical_output_sorts_attributes_expands_empty_tags_and_escapes_exactly() {
     );
 }
 
+/// Requirement XMLC14N-VISIBLE-NAMESPACES: <https://www.w3.org/TR/2002/REC-xml-exc-c14n-20020718/#sec-Specification>
 #[test]
 fn exclusive_bindings_follow_visible_prefixes_and_restore_default_namespaces() {
     let input = "<r xmlns:p='urn:p' xmlns:unused='urn:u'><p:a p:k='v'/><q:b xmlns:q='urn:p' q:k='v'/><c xmlns='urn:def'><d xmlns=''/></c></r>";
@@ -39,6 +43,7 @@ fn exclusive_bindings_follow_visible_prefixes_and_restore_default_namespaces() {
     );
 }
 
+/// Requirement XMLC14N-SELECTED-FRAGMENT-NODES: <https://www.w3.org/TR/2002/REC-xml-exc-c14n-20020718/#sec-Specification>
 #[test]
 fn fragment_comments_processing_instructions_and_text_have_no_wrapper() {
     assert_eq!(Canonical::canonicalize("").unwrap().as_str(), "");
@@ -51,6 +56,7 @@ fn fragment_comments_processing_instructions_and_text_have_no_wrapper() {
     assert!(Canonical::canonicalize("<?xml version='1.0'?><a/>").is_err());
 }
 
+/// Requirement XMLC14N-ATTRIBUTE-QNAMES: <https://www.w3.org/TR/2002/REC-xml-exc-c14n-20020718/#sec-Specification>
 #[test]
 fn canonical_bytes_are_not_dom_equality_keys_and_transport_retains_source() {
     let left = "<a xmlns:p='urn:u' xmlns:q='urn:u' p:x='v'/>";
@@ -84,6 +90,7 @@ fn canonical_bytes_are_not_dom_equality_keys_and_transport_retains_source() {
     );
 }
 
+/// Requirement XMLC14N-NAMESPACE-SCOPE: <https://www.w3.org/TR/2002/REC-xml-exc-c14n-20020718/#sec-Specification>
 #[test]
 fn namespace_shadowing_is_restored_and_xml_prefix_is_implicit() {
     let input = "<p:r xmlns:p='urn:one' xmlns:xml='http://www.w3.org/XML/1998/namespace' xml:lang='en'><x xmlns:p='urn:two'><p:a/></x><p:b/></p:r>";
