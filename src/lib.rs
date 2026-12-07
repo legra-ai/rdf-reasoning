@@ -121,3 +121,5 @@ mod xsd_partial_calendar_tests;
 
 #[cfg(test)]
 mod xsd_partial_calendar_transport_tests;
+
+pub use rdf_xml::{RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCanonicalError};

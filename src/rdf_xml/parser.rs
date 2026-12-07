@@ -1,5 +1,5 @@
 //! Balanced content tokenization and namespace/DOM construction.
-use super::lexical::Lexical;
+use super::lexical::{Lexical, XmlVersion};
 use super::{
     Element, NamespaceId, Node, RDF_XML_LITERAL_MAX_DEPTH, RDF_XML_LITERAL_MAX_NODES,
     RdfXmlLiteralError as Error,
@@ -44,6 +44,7 @@ pub(super) struct Parsed {
 }
 
 pub(super) struct Parser {
+    version: XmlVersion,
     // bounded: depth cap plus one synthetic root frame.
     frames: Vec<Frame>,
     units: usize,
@@ -54,7 +55,10 @@ pub(super) struct Parser {
 }
 impl Parser {
     pub fn parse(input: &str) -> Result<Parsed, Error> {
-        let normalized = Lexical::normalize_lines(input);
+        Self::parse_version(input, XmlVersion::Xml11)
+    }
+    pub fn parse_version(input: &str, version: XmlVersion) -> Result<Parsed, Error> {
+        let normalized = Lexical::normalize_lines(input, version);
         // A synthetic unnamespaced root admits content sequences and prevents
         // the tokenizer treating leading U+FEFF content as an encoding BOM.
         let wrapped = format!("<{ROOT}>{normalized}</{ROOT}>");
@@ -62,6 +66,7 @@ impl Parser {
         reader.config_mut().check_comments = true;
         reader.config_mut().check_end_names = true;
         let mut parser = Self {
+            version,
             frames: vec![Frame::root()],
             units: 0,
             prefixes: BTreeMap::new(),
@@ -117,26 +122,26 @@ impl Parser {
                     if raw.contains("]]>") {
                         return Err(Error::InvalidLexical);
                     }
-                    parser.leaf(Node::Text(Lexical::decode(raw, false)?))?;
+                    parser.leaf(Node::Text(Lexical::decode(raw, false, version)?))?;
                 }
                 Event::GeneralRef(reference) => parser.leaf(Node::Text(
-                    Lexical::reference(reference.as_ref())?.to_string(),
+                    Lexical::reference(reference.as_ref(), version)?.to_string(),
                 ))?,
                 Event::CData(data) => {
                     let text = data.as_ref();
-                    Lexical::validate_literals(text)?;
+                    Lexical::validate_literals(text, version)?;
                     parser.leaf(Node::Cdata(text.to_owned()))?;
                 }
                 Event::Comment(data) => {
                     let text = data.as_ref();
-                    Lexical::validate_literals(text)?;
+                    Lexical::validate_literals(text, version)?;
                     if text.contains("--") || text.ends_with('-') {
                         return Err(Error::InvalidLexical);
                     }
                     parser.leaf(Node::Comment(text.to_owned()))?;
                 }
                 Event::PI(data) => {
-                    let (target, text) = Lexical::pi(data.as_ref())?;
+                    let (target, text) = Lexical::pi(data.as_ref(), version)?;
                     parser.leaf(Node::Pi(target, text))?;
                 }
                 Event::Decl(_) | Event::DocType(_) | Event::Eof => {
@@ -256,7 +261,7 @@ impl Parser {
             Lexical::qname(name)?;
             attrs.push((
                 name.to_owned(),
-                Lexical::decode(attribute.value.as_ref(), true)?,
+                Lexical::decode(attribute.value.as_ref(), true, self.version)?,
             ));
         }
         let mut bindings = Vec::new(); // bounded: this start tag's attributes.

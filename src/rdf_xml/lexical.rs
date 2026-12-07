@@ -2,33 +2,48 @@
 use super::RdfXmlLiteralError as Error;
 
 pub(crate) struct Lexical;
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum XmlVersion {
+    Xml10,
+    Xml11,
+}
 impl Lexical {
-    pub fn normalize_lines(text: &str) -> String {
+    pub fn normalize_lines(text: &str, version: XmlVersion) -> String {
         let mut result = String::with_capacity(text.len());
         let mut chars = text.chars().peekable();
         while let Some(c) = chars.next() {
             match c {
                 '\r' => {
-                    if matches!(chars.peek(), Some('\n' | '\u{85}')) {
+                    if chars.peek() == Some(&'\n')
+                        || (version == XmlVersion::Xml11 && chars.peek() == Some(&'\u{85}'))
+                    {
                         chars.next();
                     }
                     result.push('\n');
                 }
-                '\u{85}' | '\u{2028}' => result.push('\n'),
+                '\u{85}' | '\u{2028}' if version == XmlVersion::Xml11 => result.push('\n'),
                 _ => result.push(c),
             }
         }
         result
     }
-    pub fn char_allowed(c: char) -> bool {
-        matches!(u32::from(c), 1..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff)
+    pub fn char_allowed(c: char, version: XmlVersion) -> bool {
+        match version {
+            XmlVersion::Xml10 => {
+                matches!(u32::from(c), 9 | 10 | 13 | 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff)
+            }
+            XmlVersion::Xml11 => {
+                matches!(u32::from(c), 1..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff)
+            }
+        }
     }
-    pub fn literal_allowed(c: char) -> bool {
-        Self::char_allowed(c)
-            && !matches!(u32::from(c), 1..=8 | 0xb..=0xc | 0xe..=0x1f | 0x7f..=0x84 | 0x86..=0x9f)
+    pub fn literal_allowed(c: char, version: XmlVersion) -> bool {
+        Self::char_allowed(c, version)
+            && (version == XmlVersion::Xml10
+                || !matches!(u32::from(c), 1..=8 | 0xb..=0xc | 0xe..=0x1f | 0x7f..=0x84 | 0x86..=0x9f))
     }
-    pub fn validate_literals(text: &str) -> Result<(), Error> {
-        if !text.chars().all(Self::literal_allowed) {
+    pub fn validate_literals(text: &str, version: XmlVersion) -> Result<(), Error> {
+        if !text.chars().all(|c| Self::literal_allowed(c, version)) {
             return Err(Error::InvalidLexical);
         }
         Ok(())
@@ -64,17 +79,17 @@ impl Lexical {
         }
         Ok(())
     }
-    pub fn decode(text: &str, attribute: bool) -> Result<String, Error> {
+    pub fn decode(text: &str, attribute: bool, version: XmlVersion) -> Result<String, Error> {
         let mut output = String::with_capacity(text.len());
         let mut remaining = text;
         while !remaining.is_empty() {
             if let Some(reference) = remaining.strip_prefix('&') {
                 let (reference, rest) = reference.split_once(';').ok_or(Error::InvalidLexical)?;
-                output.push(Self::reference(reference)?);
+                output.push(Self::reference(reference, version)?);
                 remaining = rest;
             } else {
                 let c = remaining.chars().next().expect("nonempty UTF-8 input");
-                if !Self::literal_allowed(c) || (attribute && c == '<') {
+                if !Self::literal_allowed(c, version) || (attribute && c == '<') {
                     return Err(Error::InvalidLexical);
                 }
                 output.push(if attribute && Self::space(c) { ' ' } else { c });
@@ -83,7 +98,7 @@ impl Lexical {
         }
         Ok(output)
     }
-    pub fn reference(reference: &str) -> Result<char, Error> {
+    pub fn reference(reference: &str, version: XmlVersion) -> Result<char, Error> {
         match reference {
             "amp" => return Ok('&'),
             "lt" => return Ok('<'),
@@ -112,7 +127,7 @@ impl Lexical {
         }
         let code = u32::from_str_radix(digits, radix).map_err(|_| Error::InvalidLexical)?;
         let c = char::from_u32(code).ok_or(Error::InvalidLexical)?;
-        if !Self::char_allowed(c) {
+        if !Self::char_allowed(c, version) {
             return Err(Error::InvalidLexical);
         }
         Ok(c)
@@ -145,7 +160,7 @@ impl Lexical {
         }
         Err(Error::InvalidLexical)
     }
-    pub fn pi(text: &str) -> Result<(String, String), Error> {
+    pub fn pi(text: &str, version: XmlVersion) -> Result<(String, String), Error> {
         let split = text.find(Self::space).unwrap_or(text.len());
         let target = &text[..split];
         let mut chars = target.chars();
@@ -158,7 +173,7 @@ impl Lexical {
             return Err(Error::InvalidLexical);
         }
         let data = text[split..].trim_start_matches(Self::space);
-        Self::validate_literals(data)?;
+        Self::validate_literals(data, version)?;
         Ok((target.to_owned(), data.to_owned()))
     }
 }
