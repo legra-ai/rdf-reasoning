@@ -12,7 +12,8 @@ pub const XSD_CALENDAR_MAX_BYTES: usize = 1_048_576;
 
 /// An explicitly selected XSD calendar lexical grammar.
 ///
-/// Serde selector names are `date-time`, `date-time-stamp`, `date`, and `time`;
+/// Serde selector names are `date-time`, `date-time-stamp`, `date`, `time`,
+/// `g-year`, `g-year-month`, `g-month`, `g-day`, and `g-month-day`;
 /// these transport identifiers are not datatype IRIs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -25,6 +26,16 @@ pub enum XsdCalendarDatatype {
     Date,
     /// Local clock, with optional timezone and no date fields.
     Time,
+    /// Calendar year, with other date and clock properties absent.
+    GYear,
+    /// Calendar year and month, with day and clock properties absent.
+    GYearMonth,
+    /// Recurring month, with year, day and clock properties absent.
+    GMonth,
+    /// Recurring day of month, with year, month and clock properties absent.
+    GDay,
+    /// Recurring month and day, with year and clock properties absent.
+    GMonthDay,
 }
 
 /// A calendar lexical or representation refusal.
@@ -49,9 +60,17 @@ impl fmt::Display for XsdCalendarError {
 impl std::error::Error for XsdCalendarError {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct DateFields {
+    // bounded: one arbitrary year from a capped lexical value.
+    year: Option<BigInt>,
+    month: Option<u8>,
+    day: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Fields {
     // bounded: one arbitrary year derived from the capped lexical input.
-    date: Option<(BigInt, u8, u8)>,
+    date: Option<DateFields>,
     time: Option<(u8, u8, ExactNumber)>,
     timezone: Option<i16>,
 }

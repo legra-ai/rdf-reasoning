@@ -1,9 +1,10 @@
 //! Raw ASCII grammar and Gregorian mapping, bounded by the caller's input cap.
-use super::{Fields, XsdCalendarDatatype, XsdCalendarError};
+use super::{DateFields, Fields, XsdCalendarDatatype, XsdCalendarError};
 use crate::ExactNumber;
 use num_bigint::BigInt;
 
 pub(super) struct Lexical;
+mod partial;
 impl Lexical {
     pub(super) fn parse(
         input: &str,
@@ -13,28 +14,21 @@ impl Lexical {
         let (mut date, clock) = match datatype {
             XsdCalendarDatatype::Date => (Some(Self::date(body)?), None),
             XsdCalendarDatatype::Time => (None, Some(Self::time(body)?)),
-            _ => {
+            XsdCalendarDatatype::DateTime | XsdCalendarDatatype::DateTimeStamp => {
                 let (date, time) = body
                     .split_once('T')
                     .ok_or(XsdCalendarError::InvalidLexical)?;
                 (Some(Self::date(date)?), Some(Self::time(time)?))
             }
+            _ => (Some(Self::partial(body, datatype)?), None),
         };
         if datatype == XsdCalendarDatatype::DateTimeStamp && timezone.is_none() {
             return Err(XsdCalendarError::InvalidLexical);
         }
         let time = if let Some((hour, minute, second)) = clock {
             if hour == 24 {
-                if let Some((year, month, day)) = &mut date {
-                    *day += 1;
-                    if *day > Self::days(year, *month) {
-                        *day = 1;
-                        *month += 1;
-                        if *month == 13 {
-                            *month = 1;
-                            *year += 1;
-                        }
-                    }
+                if let Some(date) = &mut date {
+                    Self::next_date(date);
                 }
                 Some((0, minute, second))
             } else {
@@ -74,7 +68,7 @@ impl Lexical {
         Ok((input, None))
     }
 
-    fn date(input: &str) -> Result<(BigInt, u8, u8), XsdCalendarError> {
+    fn date(input: &str) -> Result<DateFields, XsdCalendarError> {
         let digits = input.strip_prefix('-').unwrap_or(input);
         let year_len = digits.bytes().take_while(u8::is_ascii_digit).count();
         if year_len < 4 || (year_len > 4 && digits.starts_with('0')) {
@@ -95,7 +89,11 @@ impl Lexical {
         if !(1..=12).contains(&month) || day == 0 || day > Self::days(&year, month) {
             return Err(XsdCalendarError::InvalidLexical);
         }
-        Ok((year, month, day))
+        Ok(DateFields {
+            year: Some(year),
+            month: Some(month),
+            day: Some(day),
+        })
     }
 
     fn time(input: &str) -> Result<(u8, u8, ExactNumber), XsdCalendarError> {
