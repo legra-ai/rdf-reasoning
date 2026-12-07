@@ -9,7 +9,7 @@ pub const XSD_BOOLEAN_MAX_BYTES: usize = 1_048_576;
 /// A boolean lexical or resource refusal; a resource refusal is not ill-typedness.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum XsdBooleanError {
-    /// The input does not match the boolean grammar after XML whitespace collapse.
+    /// The input is not exactly one of the four boolean lexical tokens.
     InvalidLexical,
     /// Original input exceeds [`XSD_BOOLEAN_MAX_BYTES`].
     InputTooLarge,
@@ -29,8 +29,8 @@ impl std::error::Error for XsdBooleanError {}
 /// An XSD 1.1 boolean value with original lexical spelling retained separately.
 ///
 /// Equality and hashing use the boolean value, so `true` and `1` compare equal.
-/// Fixed whitespace collapse applies only to space, tab, line feed and carriage
-/// return. Original spelling, including that whitespace, survives checked Serde.
+/// The raw RDF lexical space contains exactly four tokens; schema whitespace
+/// preprocessing is not applied. Original spelling survives checked Serde.
 /// This semantic identity does not replace RDF literal term identity or select
 /// a datatype map, reasoning preset or graph consistency policy.
 #[derive(Debug, Clone)]
@@ -41,7 +41,7 @@ pub struct XsdBooleanValue {
 }
 
 impl XsdBooleanValue {
-    /// Interpret `true`, `false`, `1` or `0` after fixed XML whitespace collapse.
+    /// Interpret exactly `true`, `false`, `1` or `0` without schema preprocessing.
     ///
     /// # Errors
     /// Returns [`XsdBooleanError::InvalidLexical`] for invalid spelling, or
@@ -51,10 +51,7 @@ impl XsdBooleanValue {
         if lexical.len() > XSD_BOOLEAN_MAX_BYTES {
             return Err(XsdBooleanError::InputTooLarge);
         }
-        // All four tokens contain no whitespace, so edge trimming followed by
-        // exact matching is equivalent to collapse without allocating a copy.
-        let token = lexical.trim_matches([' ', '\t', '\n', '\r']);
-        let value = match token {
+        let value = match lexical {
             "true" | "1" => true,
             "false" | "0" => false,
             _ => return Err(XsdBooleanError::InvalidLexical),

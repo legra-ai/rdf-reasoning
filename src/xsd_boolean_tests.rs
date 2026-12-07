@@ -36,16 +36,25 @@ fn boolean_lexical_alternatives_have_two_values_and_preserve_spelling() {
 
 /// Requirement RDF11-XSD-boolean: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes>
 /// Requirement RDF12-XSD-boolean: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes>
-/// Fixed XML whitespace collapse: <https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#rf-whiteSpace>.
+/// Schema preprocessing is not the raw RDF lexical mapping: <https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#rf-whiteSpace>.
 #[test]
-fn boolean_collapses_only_xml_whitespace_around_complete_tokens() {
+fn boolean_rejects_xml_whitespace_around_complete_tokens() {
     for before in ["", " ", "\t", "\r", "\n", " \t\r\n "] {
         for after in ["", " ", "\t", "\r", "\n", " \t\r\n "] {
             for token in ["true", "false", "1", "0"] {
                 let lexical = format!("{before}{token}{after}");
-                let value = XsdBooleanValue::parse_lexical(&lexical).unwrap();
-                assert_eq!(value.lexical(), lexical);
-                assert_eq!(value, XsdBooleanValue::parse_lexical(token).unwrap());
+                if before.is_empty() && after.is_empty() {
+                    continue;
+                }
+                assert_eq!(
+                    XsdBooleanValue::parse_lexical(&lexical),
+                    Err(XsdBooleanError::InvalidLexical),
+                    "{lexical:?}"
+                );
+                let json = serde_json::to_string(&lexical).unwrap();
+                assert!(serde_json::from_str::<XsdBooleanValue>(&json).is_err());
+                let bytes = postcard::to_allocvec(&lexical).unwrap();
+                assert!(postcard::from_bytes::<XsdBooleanValue>(&bytes).is_err());
             }
         }
     }
@@ -123,7 +132,7 @@ struct Envelope {
 /// Transport retains lexical input independently of <https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#boolean> value identity.
 #[test]
 fn boolean_checked_text_and_binary_roundtrips_retain_original_lexical() {
-    for lexical in ["true", "false", "1", "0", " \t1\r\n"] {
+    for lexical in ["true", "false", "1", "0"] {
         let envelope = Envelope {
             value: XsdBooleanValue::parse_lexical(lexical).unwrap(),
         };
@@ -175,9 +184,12 @@ fn boolean_deserialization_cannot_supply_invalid_or_unchecked_values() {
 /// Requirement RDF12-XSD-boolean: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes>
 /// Resource refusal is separate from <https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#boolean> lexical invalidity.
 #[test]
-fn boolean_byte_budget_applies_before_whitespace_and_to_checked_transport() {
+fn boolean_byte_budget_precedes_grammar_and_applies_to_checked_transport() {
     let at_limit = format!("{}1", " ".repeat(XSD_BOOLEAN_MAX_BYTES - 1));
-    assert!(XsdBooleanValue::parse_lexical(&at_limit).unwrap().value());
+    assert_eq!(
+        XsdBooleanValue::parse_lexical(&at_limit),
+        Err(XsdBooleanError::InvalidLexical)
+    );
     let invalid_at_limit = "x".repeat(XSD_BOOLEAN_MAX_BYTES);
     assert_eq!(
         XsdBooleanValue::parse_lexical(&invalid_at_limit),
