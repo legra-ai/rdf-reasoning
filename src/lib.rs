@@ -115,3 +115,6 @@ pub use xsd_duration::{
     XSD_DURATION_MAX_BYTES, XSD_DURATION_MAX_DIGITS, XsdDurationDatatype, XsdDurationError,
     XsdDurationValue,
 };
+
+#[cfg(test)]
+mod xsd_partial_calendar_tests;

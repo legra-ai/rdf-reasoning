@@ -816,8 +816,8 @@ literals. See [ADR 0029](docs/decisions/0029-xsd-binary-values.md).
 
 ### Exact calendar lexical values
 
-`XsdCalendarDatatype::{DateTime, DateTimeStamp, Date, Time}` interprets raw XSD
-calendar lexical forms into opaque `XsdCalendarValue` identities. Parsing checks
+`XsdCalendarDatatype::{DateTime, DateTimeStamp, Date, Time, GYear, GYearMonth,
+GMonth, GDay, GMonthDay}` interprets raw XSD calendar lexical forms into opaque `XsdCalendarValue` identities. Parsing checks
 ASCII grammar, Gregorian month/leap boundaries, astronomical year zero, exact
 fractional seconds, end-of-day normalization and timezone bounds of ±14:00.
 Whitespace preprocessing and machine timezone defaults are not applied.
@@ -831,7 +831,9 @@ assert_eq!(end, next);
 ```
 
 Equality and hashing use normalized local fields and optional timezone, excluding
-source spelling. The derived dateTimeStamp selector shares dateTime identity.
+source spelling. The derived dateTimeStamp selector shares dateTime identity. Partial-calendar
+values retain absent properties; gMonthDay admits February 29 without inventing
+a year, and gMonth uses the XSD 1.1 `--MM` grammar without trailing hyphens.
 Equal instants with different offsets can have different identities; timeline
 equality and ordering are outside this API. Checked JSON/Postcard transport
 retains the selector and original spelling and repeats validation. Inputs above
