@@ -12,6 +12,7 @@ fn hash(v: &RdfXmlLiteralValue) -> u64 {
 }
 
 /// RDF 1.2 A.2: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-XMLLiteral> — DOM normalization merges exclusive Text, preserving comments and PI.
+/// Requirement RDF12-XML-VALUES: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-XMLLiteral>.
 #[test]
 fn xml_value_identity_uses_normalized_nodes_and_preserves_lexical_spelling() {
     let a = value("a&amp;b<e b='2' a='1'/>");
@@ -31,6 +32,7 @@ fn xml_value_identity_uses_normalized_nodes_and_preserves_lexical_spelling() {
 }
 
 /// RDF 1.2 A.2 / DOM isEqualNode: element prefixes matter; attributes compare namespace/local/value without order or attribute prefix.
+/// Requirement RDF12-XML-VALUES: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-XMLLiteral>.
 #[test]
 fn xml_dom_identity_preserves_namespace_declarations_and_element_prefixes() {
     let a = value("<r xmlns:p='urn:u' xmlns:q='urn:u' p:a='1'/>");
@@ -59,6 +61,7 @@ fn xml_dom_identity_preserves_namespace_declarations_and_element_prefixes() {
 }
 
 /// XML1.1 §§2.2,2.11,3.3.3: normalize literal line endings before expanding references; restricted characters require references.
+/// Requirement RDF12-XML-VALUES: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-XMLLiteral>.
 #[test]
 fn xml11_characters_line_endings_and_attribute_normalization_are_explicit() {
     assert_eq!(
@@ -90,6 +93,7 @@ fn xml11_characters_line_endings_and_attribute_normalization_are_explicit() {
 }
 
 /// RDF 1.2 A.2 / Namespaces1.0 third edition: balanced, self-contained content with declared prefixes and unique expanded attributes.
+/// Requirement RDF12-XML-VALUES: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-XMLLiteral>.
 #[test]
 fn xml_lexical_admission_rejects_namespace_and_content_violations() {
     for invalid in [
