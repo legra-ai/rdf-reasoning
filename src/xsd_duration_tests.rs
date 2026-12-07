@@ -5,8 +5,8 @@ use crate::{
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-duration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-duration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 // XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#duration
 #[test]
 fn duration_maps_months_and_exact_seconds() {
@@ -19,8 +19,8 @@ fn duration_maps_months_and_exact_seconds() {
     assert_eq!(value.lexical(), "P1Y2M3DT4H5M6.007S");
 }
 
-// RDF11-XSD-yearMonthDuration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-yearMonthDuration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-yearMonthDuration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-yearMonthDuration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 // XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#yearMonthDuration
 #[test]
 fn year_month_duration_uses_common_duration_identity() {
@@ -31,8 +31,8 @@ fn year_month_duration_uses_common_duration_identity() {
     assert!(D::YearMonthDuration.parse_lexical("P0DT0S").is_err());
 }
 
-// RDF11-XSD-dayTimeDuration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-dayTimeDuration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-dayTimeDuration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-dayTimeDuration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 // XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#dayTimeDuration
 #[test]
 fn day_time_duration_follows_defining_fractional_productions() {
@@ -47,8 +47,8 @@ fn day_time_duration_follows_defining_fractional_productions() {
     assert!(D::DayTimeDuration.parse_lexical("P0Y").is_err());
 }
 
-// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-duration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-duration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn checked_transport_retains_selector_and_lexical() {
     let value = D::Duration.parse_lexical("-P000Y01MT.50S").unwrap();
@@ -116,8 +116,8 @@ fn values_preserve_sign_fraction_and_cross_selector_hash_identity() {
     );
 }
 
-// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-duration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-duration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn resource_refusals_are_distinct_from_invalid_syntax() {
     assert_eq!(
@@ -133,8 +133,8 @@ fn resource_refusals_are_distinct_from_invalid_syntax() {
     assert_eq!(D::Duration.parse_lexical("PT.S"), Err(E::InvalidLexical));
 }
 
-// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-duration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-duration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn checked_nested_transport_rejects_unknown_selectors_and_invalid_lexical_forms() {
     #[derive(serde::Serialize, serde::Deserialize)]
@@ -186,8 +186,8 @@ fn checked_nested_transport_rejects_unknown_selectors_and_invalid_lexical_forms(
     }
 }
 
-// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-duration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+/// Requirement RDF12-XSD-duration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn checked_transport_refuses_cached_values_and_unknown_fields() {
     for field in ["months", "seconds", "unknown"] {
