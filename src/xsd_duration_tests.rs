@@ -7,7 +7,7 @@ use std::hash::{Hash, Hasher};
 
 /// Requirement RDF11-XSD-duration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
 /// Requirement RDF12-XSD-duration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
-// XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#duration
+/// XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#duration
 #[test]
 fn duration_maps_months_and_exact_seconds() {
     let value = D::Duration.parse_lexical("P1Y2M3DT4H5M6.007S").unwrap();
@@ -21,7 +21,7 @@ fn duration_maps_months_and_exact_seconds() {
 
 /// Requirement RDF11-XSD-yearMonthDuration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
 /// Requirement RDF12-XSD-yearMonthDuration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
-// XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#yearMonthDuration
+/// XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#yearMonthDuration
 #[test]
 fn year_month_duration_uses_common_duration_identity() {
     assert_eq!(
@@ -33,7 +33,7 @@ fn year_month_duration_uses_common_duration_identity() {
 
 /// Requirement RDF11-XSD-dayTimeDuration: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
 /// Requirement RDF12-XSD-dayTimeDuration: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
-// XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#dayTimeDuration
+/// XSD https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#dayTimeDuration
 #[test]
 fn day_time_duration_follows_defining_fractional_productions() {
     assert_eq!(
