@@ -694,3 +694,30 @@ from lexical invalidity. This implements the RDF 1.2 mapping, independently of
 RDF term identity, datatype-map recognition, presets and graph consistency. It
 does not claim the RDF 1.1 XML 1.0 mapping or HTML semantics. See
 [ADR 0026](docs/decisions/0026-rdf12-xml-literal-values.md) for the exact contract.
+
+## XSD boolean value interpretation
+
+`XsdBooleanValue` maps `true` and `1` to true, and `false` and `0` to false.
+The fixed XSD whitespace rule accepts surrounding space, tab, carriage return
+and line feed. Case differences, interior whitespace and other Unicode
+whitespace are invalid. Equality and hashing use the interpreted boolean while
+`lexical()` retains the exact input spelling.
+
+```rust
+use rdf_reasoning::XsdBooleanValue;
+
+let first = XsdBooleanValue::parse_lexical("true")?;
+let second = XsdBooleanValue::parse_lexical(" \t1\r\n")?;
+assert!(first.value());
+assert_eq!(first, second);
+assert_ne!(first.lexical(), second.lexical());
+assert!(XsdBooleanValue::parse_lexical("TRUE").is_err());
+# Ok::<(), rdf_reasoning::XsdBooleanError>(())
+```
+
+Checked JSON/Postcard transport carries the original lexical string and
+reinterprets it on decode. `XSD_BOOLEAN_MAX_BYTES` limits the original input to
+1 MiB before whitespace processing. Resource refusal is distinct from lexical
+invalidity. Consumers own transport and retained-value budgets. This explicit
+interpreter does not change RDF term identity, the default datatype map or
+reasoning presets. See [ADR 0027](docs/decisions/0027-xsd-boolean-values.md).
