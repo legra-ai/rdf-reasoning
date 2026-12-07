@@ -1,5 +1,5 @@
 //! XMLLiteral interpretation with explicit XML 1.1 and DOM identity rules.
-mod lexical;
+pub(crate) mod lexical;
 mod parser;
 #[cfg(test)]
 mod tests;

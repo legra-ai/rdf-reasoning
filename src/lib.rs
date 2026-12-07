@@ -25,6 +25,7 @@ mod rdf_json;
 mod rdf_xml;
 mod rule;
 mod xsd_boolean;
+mod xsd_string;
 
 pub use list::{ListRuleId, RDF_LIST_MEMBER_RELATION};
 pub use literal::{LITERAL_VALUE_RELATION, LiteralRuleId};
@@ -71,3 +72,10 @@ pub use xsd_boolean::{XSD_BOOLEAN_MAX_BYTES, XsdBooleanError, XsdBooleanValue};
 
 #[cfg(test)]
 mod numeric_requirement_tests;
+
+#[cfg(test)]
+mod xsd_string_tests;
+#[cfg(test)]
+mod xsd_string_transport_tests;
+
+pub use xsd_string::{XSD_STRING_MAX_BYTES, XsdStringDatatype, XsdStringError, XsdStringValue};

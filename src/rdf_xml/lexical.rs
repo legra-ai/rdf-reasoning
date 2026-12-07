@@ -1,7 +1,7 @@
 //! XML1.1 lexical checks independent of the tokenizer's character policy.
 use super::RdfXmlLiteralError as Error;
 
-pub(super) struct Lexical;
+pub(crate) struct Lexical;
 impl Lexical {
     pub fn normalize_lines(text: &str) -> String {
         let mut result = String::with_capacity(text.len());
@@ -117,7 +117,7 @@ impl Lexical {
         }
         Ok(c)
     }
-    fn name_start(c: char) -> bool {
+    pub(crate) fn name_start(c: char) -> bool {
         c == '_'
             || c.is_ascii_alphabetic()
             || matches!(u32::from(c),
@@ -125,13 +125,13 @@ impl Lexical {
             0x200c..=0x200d | 0x2070..=0x218f | 0x2c00..=0x2fef | 0x3001..=0xd7ff |
             0xf900..=0xfdcf | 0xfdf0..=0xfffd | 0x10000..=0xeffff)
     }
-    fn name_char(c: char) -> bool {
+    pub(crate) fn name_char(c: char) -> bool {
         Self::name_start(c)
             || c.is_ascii_digit()
             || matches!(c, '-' | '.' | '\u{b7}')
             || matches!(u32::from(c), 0x300..=0x36f | 0x203f..=0x2040)
     }
-    fn ncname(text: &str) -> bool {
+    pub(crate) fn ncname(text: &str) -> bool {
         let mut chars = text.chars();
         chars.next().is_some_and(Self::name_start) && chars.all(Self::name_char)
     }

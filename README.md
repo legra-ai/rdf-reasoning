@@ -723,3 +723,34 @@ reinterprets it on decode. `XSD_BOOLEAN_MAX_BYTES` limits the original input to
 invalidity. Consumers own transport and retained-value budgets. This explicit
 interpreter does not change RDF term identity, the default datatype map or
 reasoning presets. See [ADR 0027](docs/decisions/0027-xsd-boolean-values.md).
+
+## XSD string-family interpretation
+
+`XsdStringDatatype` checks raw lexical membership for `string`,
+`normalizedString`, `token`, `language`, `Name`, `NCName` and `NMTOKEN`.
+The datatypes map into a common string-valued domain, with narrower datatypes
+restricting its subsets. `XsdStringValue` retains the unchanged string; equality
+and hashing use exact string identity, regardless of the admitting selector. XML Schema pre-lexical
+whitespace processing is separate: invalid whitespace is rejected, never
+trimmed, replaced or collapsed.
+
+```rust
+use rdf_reasoning::{XsdStringDatatype, XsdStringValue};
+
+let name = XsdStringDatatype::NcName.parse_lexical("example")?;
+assert_eq!(name, XsdStringValue::parse_lexical("example")?);
+assert!(name.is_member_of(XsdStringDatatype::Token));
+assert!(XsdStringDatatype::Token.parse_lexical(" example ").is_err());
+assert!(XsdStringDatatype::Name.parse_lexical("a:b:c").is_ok());
+assert!(XsdStringDatatype::NcName.parse_lexical("a:b:c").is_err());
+# Ok::<(), rdf_reasoning::XsdStringError>(())
+```
+
+The XML 1.1 Char and name productions define character admission. `language`
+uses XSD's exact pattern and case-sensitive string identity, independently of
+BCP47 tag validation and RDF language-tag equality. `XSD_STRING_MAX_BYTES` caps
+each original input at 1 MiB with a distinct resource error. Checked JSON and
+Postcard carry datatype selectors as full IRI strings and common values as
+lexical strings. Common-value decoding checks the `string` domain; consumers
+transport narrower selectors separately and check membership explicitly.
+See [ADR 0028](docs/decisions/0028-xsd-string-values.md).
