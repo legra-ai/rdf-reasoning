@@ -837,3 +837,19 @@ equality and ordering are outside this API. Checked JSON/Postcard transport
 retains the selector and original spelling and repeats validation. Inputs above
 `XSD_CALENDAR_MAX_BYTES` produce a resource refusal distinct from lexical
 invalidity. This does not select a default datatype map or entailment preset.
+
+## Exact duration lexical values
+
+`XsdDurationDatatype` selects `duration`, `yearMonthDuration` or `dayTimeDuration`.
+`parse_lexical` retains the original lexical string and selector while exposing
+arbitrary-precision months and exact decimal seconds. Eq/Hash compares this pair
+across selectors; a month is not converted into days. Checked JSON and Postcard
+transport reapplies the selected lexical grammar. No trimming or schema
+whitespace preprocessing occurs.
+
+The pinned XSD 1.1 defining productions admit `PT.5S` and `PT1.S`, despite a
+conflicting later regex. [ADR 0032](docs/decisions/0032-xsd-duration-values.md)
+records that choice and the unresolved specification discrepancy. Input is
+limited to 1 MiB and 4,096 total numeric digits, with typed resource refusals
+separate from malformed syntax. This API supplies no canonicalization, ordering,
+addition, datatype-map registration or entailment preset.
