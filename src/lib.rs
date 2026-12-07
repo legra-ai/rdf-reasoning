@@ -106,3 +106,12 @@ pub use xsd_calendar::{
 
 #[cfg(test)]
 mod xsd_calendar_transport_tests;
+
+#[cfg(test)]
+mod xsd_duration_tests;
+
+mod xsd_duration;
+pub use xsd_duration::{
+    XSD_DURATION_MAX_BYTES, XSD_DURATION_MAX_DIGITS, XsdDurationDatatype, XsdDurationError,
+    XsdDurationValue,
+};
