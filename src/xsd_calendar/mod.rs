@@ -11,6 +11,9 @@ use std::hash::{Hash, Hasher};
 pub const XSD_CALENDAR_MAX_BYTES: usize = 1_048_576;
 
 /// An explicitly selected XSD calendar lexical grammar.
+///
+/// Serde selector names are `date-time`, `date-time-stamp`, `date`, and `time`;
+/// these transport identifiers are not datatype IRIs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum XsdCalendarDatatype {
