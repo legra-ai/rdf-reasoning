@@ -83,3 +83,67 @@ fn canonical_bytes_are_not_dom_equality_keys_and_transport_retains_source() {
         RdfXmlLiteralValue::parse_lexical("<a/>").unwrap()
     );
 }
+
+#[test]
+fn namespace_shadowing_is_restored_and_xml_prefix_is_implicit() {
+    let input = "<p:r xmlns:p='urn:one' xmlns:xml='http://www.w3.org/XML/1998/namespace' xml:lang='en'><x xmlns:p='urn:two'><p:a/></x><p:b/></p:r>";
+    let expected = "<p:r xmlns:p=\"urn:one\" xml:lang=\"en\"><x><p:a xmlns:p=\"urn:two\"></p:a></x><p:b></p:b></p:r>";
+    assert_eq!(Canonical::canonicalize(input).unwrap().as_str(), expected);
+    assert_eq!(
+        Canonical::canonicalize(expected).unwrap().as_str(),
+        expected
+    );
+    let input = "<a xmlns='urn:one'><b xmlns=''><c/></b><d/></a>";
+    assert_eq!(
+        Canonical::canonicalize(input).unwrap().as_str(),
+        "<a xmlns=\"urn:one\"><b xmlns=\"\"><c></c></b><d></d></a>"
+    );
+    // QName-looking values do not visibly utilize a prefix.
+    assert_eq!(
+        Canonical::canonicalize("<a xmlns:p='urn:p' value='p:name'/>")
+            .unwrap()
+            .as_str(),
+        "<a value=\"p:name\"></a>"
+    );
+}
+
+#[test]
+fn canonical_admission_and_expansion_caps_return_no_partial_form() {
+    let input_limit = crate::RDF_XML_LITERAL_MAX_BYTES;
+    assert_eq!(
+        Canonical::canonicalize(&"x".repeat(input_limit + 1)),
+        Err(Error::InputTooLarge)
+    );
+    assert_eq!(
+        Canonical::canonicalize(&"x".repeat(input_limit))
+            .unwrap()
+            .as_str()
+            .len(),
+        input_limit
+    );
+    let deep = format!("{}x{}", "<a>".repeat(70), "</a>".repeat(70));
+    assert_eq!(Canonical::canonicalize(&deep), Err(Error::TooDeep));
+    assert_eq!(
+        Canonical::canonicalize(&"<a/>".repeat(crate::RDF_XML_LITERAL_MAX_NODES + 1)),
+        Err(Error::TooManyNodes)
+    );
+    let uri = format!("urn:long:{}", "a".repeat(1024));
+    let expanded = format!("<r xmlns:p='{uri}'>{}</r>", "<p:a/>".repeat(1500));
+    let value = Canonical::canonicalize(&expanded).unwrap();
+    assert!(value.as_str().len() > input_limit);
+    // Transport retains bounded source, not an expanded string that would fail
+    // the original input cap when checked again.
+    assert_eq!(
+        serde_json::from_str::<Canonical>(&serde_json::to_string(&value).unwrap()).unwrap(),
+        value
+    );
+    assert_eq!(
+        postcard::from_bytes::<Canonical>(&postcard::to_allocvec(&value).unwrap()).unwrap(),
+        value
+    );
+    let refused = format!("<r xmlns:p='{uri}'>{}</r>", "<p:a/>".repeat(10000));
+    assert_eq!(
+        Canonical::canonicalize(&refused),
+        Err(Error::OutputTooLarge)
+    );
+}
