@@ -147,3 +147,37 @@ fn canonical_admission_and_expansion_caps_return_no_partial_form() {
         Err(Error::OutputTooLarge)
     );
 }
+
+/// Requirement XMLC14N-EXCLUSIVE-SCOPING: <https://www.w3.org/TR/2002/REC-xml-exc-c14n-20020718/#sec-Specification>
+#[test]
+fn canonical_namespace_cases_match_independently_checked_outputs() {
+    // bounded: six fixed cases independently compared with libxml2 exclusive C14N.
+    for (input, expected) in [
+        (
+            "<p:r xmlns='urn:default' xmlns:p='urn:p'><a/></p:r>",
+            "<p:r xmlns:p=\"urn:p\"><a xmlns=\"urn:default\"></a></p:r>",
+        ),
+        (
+            "<r xmlns='urn:a'><p:x xmlns:p='urn:p' xmlns=''><r/></p:x><r/></r>",
+            "<r xmlns=\"urn:a\"><p:x xmlns:p=\"urn:p\"><r xmlns=\"\"></r></p:x><r></r></r>",
+        ),
+        (
+            "<p:x xmlns:p='urn:a'><p:y xmlns:p='urn:b'/><p:z/></p:x>",
+            "<p:x xmlns:p=\"urn:a\"><p:y xmlns:p=\"urn:b\"></p:y><p:z></p:z></p:x>",
+        ),
+        (
+            "<r xmlns:q='urn:z' xmlns:p='urn:a' q:z='z' p:a='a' z='0'/>",
+            "<r xmlns:p=\"urn:a\" xmlns:q=\"urn:z\" z=\"0\" p:a=\"a\" q:z=\"z\"></r>",
+        ),
+        (
+            "<r xml:lang='EN' xmlns:xml='http://www.w3.org/XML/1998/namespace' a='&#xD;&#xA;&#x9;'>&#xD;<![CDATA[<>]]></r>",
+            "<r a=\"&#xD;&#xA;&#x9;\" xml:lang=\"EN\">&#xD;&lt;&gt;</r>",
+        ),
+        (
+            "<r xmlns:p='urn:a' xmlns:q='urn:a' q:x='v'><p:x/></r>",
+            "<r xmlns:q=\"urn:a\" q:x=\"v\"><p:x xmlns:p=\"urn:a\"></p:x></r>",
+        ),
+    ] {
+        assert_eq!(Canonical::canonicalize(input).unwrap().as_str(), expected);
+    }
+}
