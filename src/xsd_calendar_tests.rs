@@ -7,8 +7,8 @@ fn parse(datatype: D, lexical: &str) -> XsdCalendarValue {
     datatype.parse_lexical(lexical).unwrap()
 }
 
-/// Requirement RDF11-XSD-dateTime: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-/// Requirement RDF12-XSD-dateTime: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-dateTime: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes>
+/// Requirement RDF12-XSD-dateTime: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes>
 /// XSD: https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#dateTime
 #[test]
 fn xsd_datetime_raw_mapping() {
@@ -56,8 +56,8 @@ fn xsd_datetime_raw_mapping() {
     }
 }
 
-/// Requirement RDF11-XSD-dateTimeStamp: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-/// Requirement RDF12-XSD-dateTimeStamp: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-dateTimeStamp: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes>
+/// Requirement RDF12-XSD-dateTimeStamp: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes>
 /// XSD: https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#dateTimeStamp
 #[test]
 fn xsd_datetime_stamp_subset_identity() {
@@ -74,8 +74,8 @@ fn xsd_datetime_stamp_subset_identity() {
     );
 }
 
-/// Requirement RDF11-XSD-date: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-/// Requirement RDF12-XSD-date: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-date: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes>
+/// Requirement RDF12-XSD-date: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes>
 /// XSD: https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#date
 #[test]
 fn xsd_date_mapping() {
@@ -114,8 +114,8 @@ fn xsd_date_mapping() {
     );
 }
 
-/// Requirement RDF11-XSD-time: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
-/// Requirement RDF12-XSD-time: https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+/// Requirement RDF11-XSD-time: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes>
+/// Requirement RDF12-XSD-time: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes>
 /// XSD: https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#time
 #[test]
 fn xsd_time_mapping() {
@@ -125,7 +125,6 @@ fn xsd_time_mapping() {
     );
     let left = parse(D::Time, "05:00:00-03:00");
     let right = parse(D::Time, "10:00:00+02:00");
-    assert_ne!(left, right);
     // Same instant does not identify different local properties.
     assert_ne!(left, right);
     assert_ne!(
@@ -153,7 +152,6 @@ fn calendar_identity_and_exact_fraction() {
         D::DateTime,
         "1999-12-31T19:00:01.00000000000000000010-05:00",
     );
-    assert_ne!(left, right);
     // Same instant does not identify different local properties.
     assert_ne!(left, right);
     assert_ne!(left, parse(D::DateTime, "2000-01-01T00:00:01Z"));

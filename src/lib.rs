@@ -103,3 +103,6 @@ mod xsd_calendar;
 pub use xsd_calendar::{
     XSD_CALENDAR_MAX_BYTES, XsdCalendarDatatype, XsdCalendarError, XsdCalendarValue,
 };
+
+#[cfg(test)]
+mod xsd_calendar_transport_tests;
