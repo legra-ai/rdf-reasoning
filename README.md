@@ -813,3 +813,27 @@ grammar validation. Decoded storage is bounded by that input; resource refusal
 is distinct from lexical invalidity. These are XSD datatype values, independent
 of RDF term identity, datatype-map selection, presets and experimental byte
 literals. See [ADR 0029](docs/decisions/0029-xsd-binary-values.md).
+
+### Exact calendar lexical values
+
+`XsdCalendarDatatype::{DateTime, DateTimeStamp, Date, Time}` interprets raw XSD
+calendar lexical forms into opaque `XsdCalendarValue` identities. Parsing checks
+ASCII grammar, Gregorian month/leap boundaries, astronomical year zero, exact
+fractional seconds, end-of-day normalization and timezone bounds of ±14:00.
+Whitespace preprocessing and machine timezone defaults are not applied.
+
+```rust
+use rdf_reasoning::XsdCalendarDatatype;
+let end = XsdCalendarDatatype::DateTime.parse_lexical("2000-02-29T24:00:00Z")?;
+let next = XsdCalendarDatatype::DateTimeStamp.parse_lexical("2000-03-01T00:00:00+00:00")?;
+assert_eq!(end, next);
+# Ok::<(), rdf_reasoning::XsdCalendarError>(())
+```
+
+Equality and hashing use normalized local fields and optional timezone, excluding
+source spelling. The derived dateTimeStamp selector shares dateTime identity.
+Equal instants with different offsets can have different identities; timeline
+equality and ordering are outside this API. Checked JSON/Postcard transport
+retains the selector and original spelling and repeats validation. Inputs above
+`XSD_CALENDAR_MAX_BYTES` produce a resource refusal distinct from lexical
+invalidity. This does not select a default datatype map or entailment preset.
