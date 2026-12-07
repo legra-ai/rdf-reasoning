@@ -95,3 +95,11 @@ mod xsd_binary_transport_tests;
 pub use xsd_binary::{
     XSD_BINARY_MAX_BYTES, XsdBase64BinaryValue, XsdBinaryError, XsdHexBinaryValue,
 };
+
+#[cfg(test)]
+mod xsd_calendar_tests;
+
+mod xsd_calendar;
+pub use xsd_calendar::{
+    XSD_CALENDAR_MAX_BYTES, XsdCalendarDatatype, XsdCalendarError, XsdCalendarValue,
+};
