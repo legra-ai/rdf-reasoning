@@ -592,9 +592,11 @@ See [the membership decision](docs/decisions/0009-numeric-membership-diagnostics
 ## Integer and decimal literal interpretation
 
 `OwlNumericDatatype::parse_lexical` interprets XML Schema decimal, integer and
-all twelve integer-derived datatypes exactly. It applies XML whitespace collapse,
-accepts ASCII signs/digits and decimal notation, and rejects exponent notation,
-internal whitespace, Unicode digits and invalid spellings. Integer datatypes
+all twelve integer-derived datatypes exactly. It consumes the unmodified RDF
+lexical form, accepts ASCII signs/digits and decimal notation, and rejects
+exponent notation, surrounding/internal whitespace, Unicode digits and invalid
+spellings. XML Schema whitespace normalization belongs to document validation,
+not this datatype lexical mapping. Integer datatypes
 require integer lexical grammar even when a decimal spelling denotes an integer.
 
 Derived sign restrictions and signed/unsigned 8/16/32/64-bit bounds are enforced
@@ -614,7 +616,7 @@ OWL-RL profile is introduced. See [the lexical mapping decision](docs/decisions/
 
 `OwlNumericDatatype::parse_lexical` accepts XML Schema float/double decimal and
 scientific notation, plus exact `INF`, `+INF`, `-INF` and `NaN` spellings.
-Only outer XML whitespace is removed. Case variants, signed NaN, host-specific
+Surrounding XML whitespace is invalid. Case variants, signed NaN, host-specific
 infinity spellings, hexadecimal input, Unicode digits and internal whitespace
 produce `InvalidLexicalForm`.
 

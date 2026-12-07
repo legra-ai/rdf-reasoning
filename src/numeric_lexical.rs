@@ -32,8 +32,9 @@ impl std::error::Error for NumericLexicalError {}
 impl OwlNumericDatatype {
     /// Interpret an XML Schema numeric lexical form at its declared precision.
     ///
-    /// Applies XML whitespace collapse; internal whitespace and Unicode digits
-    /// cannot match these grammars. Integer/decimal parsing is exact and forbids
+    /// Consumes the exact lexical form without XML Schema whitespace preprocessing.
+    /// Surrounding/internal whitespace and Unicode digits are invalid grammar.
+    /// Integer/decimal parsing is exact and forbids
     /// exponent notation. Float/double accept decimal/scientific notation plus
     /// INF, +INF, -INF and NaN. They round directly to binary32/binary64 using
     /// nearest, ties-to-even, including signed zeros, subnormals and infinities.
@@ -47,7 +48,6 @@ impl OwlNumericDatatype {
     /// Rejects unsupported selectors, invalid grammar, derived range violations
     /// and compact representation overflow as distinct typed errors.
     pub fn parse_lexical(self, lexical: &str) -> Result<OwlNumericValue, NumericLexicalError> {
-        let lexical = lexical.trim_matches([' ', '\t', '\r', '\n']);
         if matches!(self, Self::Float | Self::Double) {
             return self.parse_floating(lexical);
         }
