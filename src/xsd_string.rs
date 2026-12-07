@@ -29,7 +29,8 @@ impl std::error::Error for XsdStringError {}
 /// One of seven XSD string-family datatypes, with exact full-IRI serialization.
 ///
 /// Raw RDF lexical membership is checked without XML Schema pre-lexical
-/// whitespace processing. All selectors share one string value space.
+/// whitespace processing. All selectors map into a common string-valued domain;
+/// narrower datatypes restrict its subsets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum XsdStringDatatype {
     /// XML 1.1 Char strings, including the empty string.

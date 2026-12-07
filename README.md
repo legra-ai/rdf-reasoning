@@ -728,8 +728,9 @@ reasoning presets. See [ADR 0027](docs/decisions/0027-xsd-boolean-values.md).
 
 `XsdStringDatatype` checks raw lexical membership for `string`,
 `normalizedString`, `token`, `language`, `Name`, `NCName` and `NMTOKEN`.
-`XsdStringValue` retains the unchanged string; equality and hashing use exact
-string identity, regardless of the admitting selector. XML Schema pre-lexical
+The datatypes map into a common string-valued domain, with narrower datatypes
+restricting its subsets. `XsdStringValue` retains the unchanged string; equality
+and hashing use exact string identity, regardless of the admitting selector. XML Schema pre-lexical
 whitespace processing is separate: invalid whitespace is rejected, never
 trimmed, replaced or collapsed.
 

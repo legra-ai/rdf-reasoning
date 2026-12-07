@@ -25,7 +25,8 @@ multiple colons; it is not a QName. `NCName` excludes colons. `NMTOKEN` admits
 any nonempty sequence of NameChar characters, including digits or combining
 characters in the initial position.
 
-`XsdStringValue` owns one string. Lexical access and value access borrow that
+The seven datatypes map into a common string-valued domain; narrower datatypes
+restrict its subsets. `XsdStringValue` owns one string. Lexical access and value access borrow that
 same unchanged string. Equality and hashing use its exact code-point sequence,
 independent of the datatype selector admitting it. `is_member_of` tests the
 selected value-space restriction. Constructors and decoders use the common
