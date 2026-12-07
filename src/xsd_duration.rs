@@ -142,6 +142,7 @@ impl Hash for XsdDurationValue {
     }
 }
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Wire {
     datatype: XsdDurationDatatype,
     lexical: String,

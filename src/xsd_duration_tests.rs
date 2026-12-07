@@ -1,4 +1,9 @@
-use crate::{ExactNumber, XsdDurationDatatype as D, XsdDurationValue};
+use crate::{
+    ExactNumber, XSD_DURATION_MAX_BYTES, XSD_DURATION_MAX_DIGITS, XsdDurationDatatype as D,
+    XsdDurationError as E, XsdDurationValue,
+};
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 
 // RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
 // RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
@@ -42,6 +47,8 @@ fn day_time_duration_follows_defining_fractional_productions() {
     assert!(D::DayTimeDuration.parse_lexical("P0Y").is_err());
 }
 
+// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn checked_transport_retains_selector_and_lexical() {
     let value = D::Duration.parse_lexical("-P000Y01MT.50S").unwrap();
@@ -86,8 +93,6 @@ fn raw_grammar_rejects_malformed_order_signs_and_whitespace() {
 
 #[test]
 fn values_preserve_sign_fraction_and_cross_selector_hash_identity() {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
     let left = D::Duration.parse_lexical("P1DT60S").unwrap();
     let right = D::DayTimeDuration.parse_lexical("PT1441M").unwrap();
     let hash = |v: &XsdDurationValue| {
@@ -111,9 +116,10 @@ fn values_preserve_sign_fraction_and_cross_selector_hash_identity() {
     );
 }
 
+// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn resource_refusals_are_distinct_from_invalid_syntax() {
-    use crate::{XSD_DURATION_MAX_BYTES, XSD_DURATION_MAX_DIGITS, XsdDurationError as E};
     assert_eq!(
         D::Duration.parse_lexical(&"x".repeat(XSD_DURATION_MAX_BYTES + 1)),
         Err(E::InputTooLarge)
@@ -127,6 +133,8 @@ fn resource_refusals_are_distinct_from_invalid_syntax() {
     assert_eq!(D::Duration.parse_lexical("PT.S"), Err(E::InvalidLexical));
 }
 
+// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
 #[test]
 fn checked_nested_transport_rejects_unknown_selectors_and_invalid_lexical_forms() {
     #[derive(serde::Serialize, serde::Deserialize)]
@@ -174,6 +182,22 @@ fn checked_nested_transport_rejects_unknown_selectors_and_invalid_lexical_forms(
         assert_eq!(
             postcard::from_bytes::<D>(&postcard::to_allocvec(&kind).unwrap()).unwrap(),
             kind
+        );
+    }
+}
+
+// RDF11-XSD-duration https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#xsd-datatypes
+// RDF12-XSD-duration https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#xsd-datatypes
+#[test]
+fn checked_transport_refuses_cached_values_and_unknown_fields() {
+    for field in ["months", "seconds", "unknown"] {
+        let raw = format!(
+            r#"{{"datatype":"{}","lexical":"P1Y","{field}":"injected"}}"#,
+            D::Duration.iri()
+        );
+        assert!(
+            serde_json::from_str::<XsdDurationValue>(&raw).is_err(),
+            "{field}"
         );
     }
 }
