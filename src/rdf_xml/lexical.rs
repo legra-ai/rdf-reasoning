@@ -1,4 +1,4 @@
-//! XML1.1 lexical checks independent of the tokenizer's character policy.
+//! XML lexical checks independent of the tokenizer's character policy.
 use super::RdfXmlLiteralError as Error;
 
 pub(crate) struct Lexical;
