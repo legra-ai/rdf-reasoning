@@ -783,3 +783,33 @@ Applications requiring legal IRIs or scheme semantics validate those contracts
 separately. This explicit interpreter does not expand the default datatype map,
 select a preset, or claim cross-primitive datatype relationships.
 See [ADR 0030](docs/decisions/0030-xsd-any-uri-values.md).
+
+## XSD binary value interpretation
+
+`XsdHexBinaryValue` and `XsdBase64BinaryValue` implement the exact XSD lexical
+grammars as separate primitive value types. Within each type, equality and
+hashing compare decoded octets while `lexical()` retains original spelling.
+Hexadecimal letters accept either ASCII case. Base64 permits only the single
+internal ASCII spaces allowed by its grammar; edge/repeated spaces, other
+whitespace, URL-safe aliases, malformed padding and nonzero pad bits are invalid.
+XML Schema whitespace preprocessing is separate and is not applied here.
+
+```rust
+use rdf_reasoning::{XsdBase64BinaryValue, XsdHexBinaryValue};
+
+let upper = XsdHexBinaryValue::parse_lexical("0FB7")?;
+let lower = XsdHexBinaryValue::parse_lexical("0fb7")?;
+assert_eq!(upper, lower);
+assert_ne!(upper.lexical(), lower.lexical());
+let base64 = XsdBase64BinaryValue::parse_lexical("Z g = =")?;
+assert_eq!(base64.value(), b"f");
+assert!(XsdBase64BinaryValue::parse_lexical("Zh==").is_err());
+# Ok::<(), rdf_reasoning::XsdBinaryError>(())
+```
+
+Checked JSON/Postcard transport carries the original lexical string and decodes
+it again. `XSD_BINARY_MAX_BYTES` caps each original UTF-8 input at 1 MiB before
+grammar validation. Decoded storage is bounded by that input; resource refusal
+is distinct from lexical invalidity. These are XSD datatype values, independent
+of RDF term identity, datatype-map selection, presets and experimental byte
+literals. See [ADR 0029](docs/decisions/0029-xsd-binary-values.md).
