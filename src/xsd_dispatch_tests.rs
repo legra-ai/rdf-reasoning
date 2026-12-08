@@ -190,3 +190,97 @@ fn typed_value_view_is_explicitly_borrowed_from_checked_owner() {
     };
     assert_eq!(number.lexical(), "+01");
 }
+
+/// Requirement RDF11-DATATYPE-DEFINITION: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#section-Datatypes>
+/// Requirement RDF12-DATATYPE-DEFINITION: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-Datatypes>
+/// Requirement RDF11-XSD-IRI-MEANING: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#datatype-iris>
+/// Requirement RDF12-XSD-IRI-MEANING: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#datatype-iris>
+/// XSD integer-derived value-space restrictions: <https://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#built-in-derived>
+#[test]
+fn selected_numeric_iris_enforce_derived_value_spaces() {
+    // bounded: eight fixed XSD bounded-integer types, normative endpoints and neighbors.
+    for (name, low, high, below, above) in [
+        (
+            "long",
+            "-9223372036854775808",
+            "9223372036854775807",
+            "-9223372036854775809",
+            "9223372036854775808",
+        ),
+        (
+            "int",
+            "-2147483648",
+            "2147483647",
+            "-2147483649",
+            "2147483648",
+        ),
+        ("short", "-32768", "32767", "-32769", "32768"),
+        ("byte", "-128", "127", "-129", "128"),
+        (
+            "unsignedLong",
+            "0",
+            "18446744073709551615",
+            "-1",
+            "18446744073709551616",
+        ),
+        ("unsignedInt", "0", "4294967295", "-1", "4294967296"),
+        ("unsignedShort", "0", "65535", "-1", "65536"),
+        ("unsignedByte", "0", "255", "-1", "256"),
+    ] {
+        let iri = format!("http://www.w3.org/2001/XMLSchema#{name}");
+        let selected = D::try_from_iri(&iri).unwrap();
+        for lexical in [low, high] {
+            let owner = selected.interpret(lexical).unwrap();
+            assert_eq!(owner.datatype().iri(), iri);
+            let XsdValue::Numeric(value) = owner.value() else {
+                panic!("numeric family")
+            };
+            assert_eq!(
+                value.value(),
+                &crate::OwlNumericValue::try_from_decimal(lexical, 0).unwrap()
+            );
+        }
+        for lexical in [below, above] {
+            assert!(
+                matches!(
+                    selected.interpret(lexical),
+                    Err(E::Numeric(crate::NumericLexicalError::OutOfRange))
+                ),
+                "{name} {lexical}"
+            );
+        }
+    }
+    // bounded: four sign-derived XSD integer contracts, zero boundary and opposite sign.
+    for (name, admitted, refused) in [
+        ("nonPositiveInteger", ["0", "-1"], ["1", "+2"]),
+        ("negativeInteger", ["-1", "-2"], ["0", "1"]),
+        ("nonNegativeInteger", ["0", "1"], ["-1", "-2"]),
+        ("positiveInteger", ["1", "2"], ["0", "-1"]),
+    ] {
+        let selected =
+            D::try_from_iri(&format!("http://www.w3.org/2001/XMLSchema#{name}")).unwrap();
+        for lexical in admitted {
+            assert!(selected.interpret(lexical).is_ok(), "{name} {lexical}");
+        }
+        for lexical in refused {
+            assert!(
+                matches!(
+                    selected.interpret(lexical),
+                    Err(E::Numeric(crate::NumericLexicalError::OutOfRange))
+                ),
+                "{name} {lexical}"
+            );
+        }
+    }
+    let integer = D::try_from_iri("http://www.w3.org/2001/XMLSchema#integer").unwrap();
+    let decimal = D::try_from_iri("http://www.w3.org/2001/XMLSchema#decimal").unwrap();
+    assert!(integer.interpret("1.5").is_err());
+    let owner = decimal.interpret("1.5").unwrap();
+    let XsdValue::Numeric(value) = owner.value() else {
+        panic!("numeric family")
+    };
+    assert_eq!(
+        value.value(),
+        &crate::OwlNumericValue::try_from_decimal("15", -1).unwrap()
+    );
+}
