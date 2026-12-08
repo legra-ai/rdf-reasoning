@@ -697,6 +697,35 @@ RDF term identity, datatype-map recognition, presets and graph consistency. It
 does not claim the RDF 1.1 XML 1.0 mapping or HTML semantics. See
 [ADR 0026](docs/decisions/0026-rdf12-xml-literal-values.md) for the exact contract.
 
+## XML 1.0 exclusive canonical output
+
+`Rdf11XmlCanonicalForm::canonicalize` produces Exclusive XML Canonicalization
+1.0 output with comments and an empty InclusiveNamespaces PrefixList. It
+accepts self-contained XML 1.0 Fifth Edition content, preserving fragment order
+without a synthetic wrapper in the output.
+
+```rust
+use rdf_reasoning::Rdf11XmlCanonicalForm;
+
+let form = Rdf11XmlCanonicalForm::canonicalize("<a xmlns:u='urn:unused'/>")?;
+assert_eq!(form.as_str(), "<a></a>");
+assert_eq!(form.lexical(), "<a xmlns:u='urn:unused'/>");
+# Ok::<(), rdf_reasoning::RdfXmlCanonicalError>(())
+```
+
+The result retains source spelling for checked JSON/Postcard reconstruction;
+`as_str()` supplies canonical XML. Its equality/hash compare output bytes.
+DOM value identity uses the separate XMLLiteral API: unused declarations and
+CDATA boundaries can disappear from canonical output, while attribute prefixes
+ignored by DOM equality can produce different canonical bytes. Consequently,
+this operation supplies canonical syntax without claiming a canonical key for
+XMLLiteral DOM values or the full historical RDF 1.1 datatype mapping.
+
+Input uses the XML byte, depth and node limits; output has a separate
+`RDF_XML_CANONICAL_MAX_BYTES` cap. A relative namespace URI produces a distinct
+canonicalization error, even when XML admission succeeds. No partial output is
+returned on failure. See [ADR 0033](https://github.com/legra-ai/rdf-reasoning/blob/main/docs/decisions/0033-xml10-exclusive-canonicalization.md).
+
 ## XSD boolean value interpretation
 
 `XsdBooleanValue` maps `true` and `1` to true, and `false` and `0` to false.

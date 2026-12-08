@@ -1,6 +1,10 @@
 //! XMLLiteral interpretation with explicit XML 1.1 and DOM identity rules.
+mod canonical;
 pub(crate) mod lexical;
 mod parser;
+pub use canonical::{RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCanonicalError};
+#[cfg(test)]
+mod canonical_tests;
 #[cfg(test)]
 mod tests;
 
