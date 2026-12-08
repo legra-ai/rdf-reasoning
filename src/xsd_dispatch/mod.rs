@@ -10,7 +10,7 @@ use crate::{
 pub use error::{UnsupportedXsdDatatype, XsdInterpretationError};
 pub use selector::XsdDatatype;
 pub use value::{XsdInterpretation, XsdNumericInterpretation, XsdValue};
-/// Maximum original UTF8 bytes before any dispatcher-owned copy or helper delegation.
+/// Maximum original UTF-8 bytes before any dispatcher-owned copy or helper delegation.
 pub const XSD_INTERPRETATION_MAX_BYTES: usize = 1_048_576;
 impl XsdDatatype {
     /// Interpret raw input with the explicitly selected optional XSD mapping.

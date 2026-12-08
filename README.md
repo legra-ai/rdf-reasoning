@@ -884,3 +884,34 @@ records that choice and the unresolved specification discrepancy. Input is
 limited to 1 MiB and 4,096 total numeric digits, with typed resource refusals
 separate from malformed syntax. This API supplies no canonicalization, ordering,
 addition, datatype-map registration or entailment preset.
+
+## Optional full-IRI XSD interpretation
+
+`XsdDatatype` explicitly selects one of the 39 RDF-compatible XSD datatypes by
+its exact full IRI and delegates interpretation to the shared typed mapper.
+This optional operation does not extend the default datatype map, a preset or
+a graph adapter's recognized datatypes. Unknown requested IRIs fail.
+
+```rust
+use rdf_reasoning::{OwlNumericValue, XsdDatatype, XsdValue};
+let datatype = XsdDatatype::try_from_iri("http://www.w3.org/2001/XMLSchema#integer")?;
+let interpreted = datatype.interpret("01")?;
+assert_eq!(interpreted.datatype(), XsdDatatype::Integer);
+assert_eq!(interpreted.lexical(), "01");
+let XsdValue::Numeric(number) = interpreted.value() else { panic!("numeric mapping") };
+assert_eq!(number.value(), &OwlNumericValue::try_from_decimal("1", 0)?);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The result retains selected-IRI and original-lexical provenance with one of
+eight typed value families. It supplies no blanket Eq/Hash or universal semantic
+comparison. Calendar values retain local fields and timezone identity; normalized
+equality, timeline ordering and canonical serialization are separate contracts.
+
+`XSD_INTERPRETATION_MAX_BYTES` caps original UTF-8 input at 1 MiB before copying or
+delegation, including the numeric path. Typed errors preserve lexical, range and
+resource distinctions; a resource refusal does not prove ill-typedness. Checked
+JSON/Postcard carries only selected IRI and original lexical input and recomputes
+the result. Outer decoders own pre-callback allocation limits and strict frame/EOF
+consumption; generic Serde cannot detect arbitrary trailing bytes in a
+non-self-describing stream.

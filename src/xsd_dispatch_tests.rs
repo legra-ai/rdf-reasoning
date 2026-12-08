@@ -1,4 +1,4 @@
-//! Exhaustive qualification of the optional checked39-XSD interpretation entry point.
+//! Exhaustive qualification of the optional checked 39-XSD interpretation entry point.
 use crate::{
     Rdf12Datatype, XsdDatatype as D, XsdInterpretation, XsdInterpretationError as E, XsdValue,
 };
@@ -38,7 +38,7 @@ fn unsupported_selection_resources_and_range_are_distinct() {
     ] {
         assert!(D::try_from_iri(iri).is_err());
     }
-    // bounded: one byte beyond the fixed1MiB per-literal budget.
+    // bounded: one byte beyond the fixed 1 MiB per-literal budget.
     let oversized = "1".repeat(crate::XSD_INTERPRETATION_MAX_BYTES + 1);
     for datatype in D::ALL {
         assert!(matches!(
@@ -172,7 +172,7 @@ fn binary_frame_boundary_rejects_appended_cached_payload() {
 }
 #[test]
 fn original_utf8_byte_cap_accepts_boundary_and_refuses_before_delegation() {
-    // bounded: fixed1MiB input limit; multi-byte scalars distinguish bytes from character count.
+    // bounded: fixed 1 MiB input limit; multi-byte scalars distinguish bytes from character count.
     let boundary = "é".repeat(crate::XSD_INTERPRETATION_MAX_BYTES / 2);
     assert_eq!(D::String.interpret(&boundary).unwrap().lexical(), boundary);
     let over = boundary + "a";

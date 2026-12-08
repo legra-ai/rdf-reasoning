@@ -4,7 +4,7 @@ use crate::{
     XsdDurationError, XsdStringError,
 };
 use std::{error::Error, fmt};
-/// A requested IRI is outside the explicitly selected optional39-XSD component.
+/// A requested IRI is outside the explicitly selected optional 39-XSD component.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct UnsupportedXsdDatatype;
 impl fmt::Display for UnsupportedXsdDatatype {
@@ -18,7 +18,7 @@ impl Error for UnsupportedXsdDatatype {}
 /// Representation/resource limits are not proof that a literal is ill-typed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum XsdInterpretationError {
-    /// Original UTF8 input exceeds the fixed1MiB dispatcher cap, before delegation.
+    /// Original UTF-8 input exceeds the fixed 1 MiB dispatcher cap, before delegation.
     InputTooLarge,
     /// The selected numeric mapper refused the lexical form, range or representation.
     Numeric(NumericLexicalError),

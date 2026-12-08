@@ -7,7 +7,7 @@ use crate::{
 /// A numeric interpretation retaining exact source spelling separately from value identity.
 #[derive(Clone, Debug)]
 pub struct XsdNumericInterpretation {
-    // bounded: the dispatcher checks its fixed1MiB input cap before this copy.
+    // bounded: the dispatcher checks its fixed 1 MiB input cap before this copy.
     lexical: String,
     value: OwlNumericValue,
 }

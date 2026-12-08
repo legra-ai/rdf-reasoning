@@ -7,14 +7,14 @@ use serde::{
 use std::fmt;
 macro_rules! selectors {
     ($($variant:ident => $name:literal),+ $(,)?)=>{
-        /// Explicit optional selection of one of the39 RDF-compatible XSD datatypes.
+        /// Explicit optional selection of one of the 39 RDF-compatible XSD datatypes.
         ///
         /// Selection is exact full-IRI identity. This does not extend a default
         /// datatype map, preset, graph adapter or unknown encountered datatype.
         #[derive(Clone,Copy,Debug,Eq,PartialEq,Hash)]
         pub enum XsdDatatype { $(#[doc=concat!("XML Schema `",$name,"`.")] $variant),+ }
         impl XsdDatatype {
-            /// All39 supported selectors in stable catalog order.
+            /// All 39 supported selectors in stable catalog order.
             pub const ALL:[Self;39]=[$(Self::$variant),+];
             /// Exact canonical datatype IRI, without aliases or normalization.
             #[must_use]
