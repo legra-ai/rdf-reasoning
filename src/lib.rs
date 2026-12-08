@@ -123,3 +123,6 @@ mod xsd_partial_calendar_tests;
 mod xsd_partial_calendar_transport_tests;
 
 pub use rdf_xml::{RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCanonicalError};
+
+#[cfg(test)]
+mod rdf12_rounding_tests;
