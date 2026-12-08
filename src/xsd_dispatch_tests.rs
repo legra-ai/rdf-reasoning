@@ -1,281 +1,11 @@
 //! Exhaustive qualification of the optional checked39-XSD interpretation entry point.
 use crate::{
-    ExactNumber, OwlNumericValue as N, Rdf12Datatype, XsdCalendarDatatype as C, XsdDatatype as D,
-    XsdInterpretation, XsdInterpretationError as E, XsdValue,
+    Rdf12Datatype, XsdDatatype as D, XsdInterpretation, XsdInterpretationError as E, XsdValue,
 };
 use serde::Serialize;
+mod fixtures;
+use fixtures::{cases, expected};
 
-enum Expected {
-    Numeric(N),
-    String(&'static str),
-    Boolean(bool),
-    Hex,
-    Base64,
-    Uri(&'static str),
-    Calendar(C),
-    Duration(&'static str, &'static str, i64),
-}
-fn cases() -> [(D, &'static str, &'static str, &'static str, Expected); 39] {
-    // bounded: exactly39 normative selector qualification fixtures, independent of graph size.
-    [
-        (
-            D::Decimal,
-            "decimal",
-            "1.5",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("15", -1).unwrap()),
-        ),
-        (
-            D::Integer,
-            "integer",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::Float,
-            "float",
-            "1.5",
-            "invalid",
-            Expected::Numeric(N::from_float(f32::from_bits(0x3fc00000))),
-        ),
-        (
-            D::Double,
-            "double",
-            "1.5",
-            "invalid",
-            Expected::Numeric(N::from_double(f64::from_bits(0x3ff8000000000000))),
-        ),
-        (
-            D::NonPositiveInteger,
-            "nonPositiveInteger",
-            "-1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("-1", 0).unwrap()),
-        ),
-        (
-            D::NegativeInteger,
-            "negativeInteger",
-            "-1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("-1", 0).unwrap()),
-        ),
-        (
-            D::Long,
-            "long",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::Int,
-            "int",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::Short,
-            "short",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::Byte,
-            "byte",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::NonNegativeInteger,
-            "nonNegativeInteger",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::UnsignedLong,
-            "unsignedLong",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::UnsignedInt,
-            "unsignedInt",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::UnsignedShort,
-            "unsignedShort",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::UnsignedByte,
-            "unsignedByte",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (
-            D::PositiveInteger,
-            "positiveInteger",
-            "1",
-            "invalid",
-            Expected::Numeric(N::try_from_decimal("1", 0).unwrap()),
-        ),
-        (D::String, "string", "text", "\0", Expected::String("text")),
-        (
-            D::NormalizedString,
-            "normalizedString",
-            "a b",
-            "\t",
-            Expected::String("a b"),
-        ),
-        (D::Token, "token", "a b", " a", Expected::String("a b")),
-        (
-            D::Language,
-            "language",
-            "EN-us",
-            "en_US",
-            Expected::String("EN-us"),
-        ),
-        (D::Name, "Name", "a:b", "1a", Expected::String("a:b")),
-        (
-            D::NcName,
-            "NCName",
-            "alpha",
-            "a:b",
-            Expected::String("alpha"),
-        ),
-        (D::NmToken, "NMTOKEN", "a:b", "", Expected::String("a:b")),
-        (
-            D::DateTime,
-            "dateTime",
-            "2000-02-29T00:00:00Z",
-            "2001-02-29T00:00:00Z",
-            Expected::Calendar(C::DateTime),
-        ),
-        (
-            D::DateTimeStamp,
-            "dateTimeStamp",
-            "2000-01-01T00:00:00Z",
-            "2000-01-01T00:00:00",
-            Expected::Calendar(C::DateTimeStamp),
-        ),
-        (
-            D::Date,
-            "date",
-            "2000-02-29",
-            "2001-02-29",
-            Expected::Calendar(C::Date),
-        ),
-        (
-            D::Time,
-            "time",
-            "12:00:00",
-            "25:00:00",
-            Expected::Calendar(C::Time),
-        ),
-        (
-            D::GYear,
-            "gYear",
-            "2000",
-            "2000-01",
-            Expected::Calendar(C::GYear),
-        ),
-        (
-            D::GYearMonth,
-            "gYearMonth",
-            "2000-02",
-            "2000-13",
-            Expected::Calendar(C::GYearMonth),
-        ),
-        (
-            D::GMonth,
-            "gMonth",
-            "--02",
-            "--13",
-            Expected::Calendar(C::GMonth),
-        ),
-        (
-            D::GDay,
-            "gDay",
-            "---29",
-            "---32",
-            Expected::Calendar(C::GDay),
-        ),
-        (
-            D::GMonthDay,
-            "gMonthDay",
-            "--02-29",
-            "--02-30",
-            Expected::Calendar(C::GMonthDay),
-        ),
-        (
-            D::Duration,
-            "duration",
-            "P1Y2DT3S",
-            "P",
-            Expected::Duration("12", "172803", 0),
-        ),
-        (
-            D::YearMonthDuration,
-            "yearMonthDuration",
-            "P1Y",
-            "P1D",
-            Expected::Duration("12", "0", 0),
-        ),
-        (
-            D::DayTimeDuration,
-            "dayTimeDuration",
-            "PT.5S",
-            "P1Y",
-            Expected::Duration("0", "5", -1),
-        ),
-        (D::Boolean, "boolean", "1", "TRUE", Expected::Boolean(true)),
-        (D::HexBinary, "hexBinary", "0aFF", "0", Expected::Hex),
-        (
-            D::Base64Binary,
-            "base64Binary",
-            "Cv8=",
-            "AA=",
-            Expected::Base64,
-        ),
-        (
-            D::AnyUri,
-            "anyURI",
-            "../ x%2f",
-            "\0",
-            Expected::Uri("../ x%2f"),
-        ),
-    ]
-}
-fn expected(value: &XsdValue, wanted: Expected) {
-    match (value, wanted) {
-        (XsdValue::Numeric(v), Expected::Numeric(w)) => assert_eq!(v.value(), &w),
-        (XsdValue::String(v), Expected::String(w)) => assert_eq!(v.value(), w),
-        (XsdValue::Boolean(v), Expected::Boolean(w)) => assert_eq!(v.value(), w),
-        (XsdValue::HexBinary(v), Expected::Hex) => assert_eq!(v.value(), &[10, 255]),
-        (XsdValue::Base64Binary(v), Expected::Base64) => assert_eq!(v.value(), &[10, 255]),
-        (XsdValue::AnyUri(v), Expected::Uri(w)) => assert_eq!(v.value(), w),
-        (XsdValue::Calendar(v), Expected::Calendar(w)) => assert_eq!(v.datatype(), w),
-        (XsdValue::Duration(v), Expected::Duration(months, seconds, exponent)) => {
-            assert_eq!(v.months().to_string(), months);
-            assert_eq!(
-                v.seconds(),
-                &ExactNumber::try_from_decimal(seconds, exponent).unwrap()
-            );
-        }
-        _ => panic!("wrong typed interpretation family"),
-    }
-}
 /// Requirement RDF11-DATATYPE-DEFINITION: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#section-Datatypes>
 /// Requirement RDF12-DATATYPE-DEFINITION: <https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/#section-Datatypes>
 /// Requirement RDF11-XSD-IRI-MEANING: <https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/#datatype-iris>
@@ -412,4 +142,39 @@ fn provenance_and_existing_identity_do_not_become_union_semantic_equality() {
         panic!("calendar family")
     };
     assert_eq!(a, b); // Seven-property identity, not a new normalized timeline comparison.
+}
+
+// Strict outer framing is separate from generic Serde struct admission.
+fn strict_postcard(bytes: &[u8]) -> Result<XsdInterpretation, &'static str> {
+    let (value, remaining) =
+        postcard::take_from_bytes(bytes).map_err(|_| "invalid interpretation frame")?;
+    if !remaining.is_empty() {
+        return Err("trailing frame bytes");
+    }
+    Ok(value)
+}
+#[test]
+fn binary_frame_boundary_rejects_appended_cached_payload() {
+    let raw = CachedWire {
+        datatype: D::Integer.iri(),
+        lexical: "01",
+        cached: 7,
+    };
+    let bytes = postcard::to_allocvec(&raw).unwrap();
+    assert!(strict_postcard(&bytes).is_err());
+    let parsed = D::Integer.interpret("01").unwrap();
+    assert_eq!(
+        strict_postcard(&postcard::to_allocvec(&parsed).unwrap())
+            .unwrap()
+            .lexical(),
+        "01"
+    );
+}
+#[test]
+fn original_utf8_byte_cap_accepts_boundary_and_refuses_before_delegation() {
+    // bounded: fixed1MiB input limit; multi-byte scalars distinguish bytes from character count.
+    let boundary = "é".repeat(crate::XSD_INTERPRETATION_MAX_BYTES / 2);
+    assert_eq!(D::String.interpret(&boundary).unwrap().lexical(), boundary);
+    let over = boundary + "a";
+    assert!(matches!(D::String.interpret(&over), Err(E::InputTooLarge)));
 }
