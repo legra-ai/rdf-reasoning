@@ -178,3 +178,15 @@ fn original_utf8_byte_cap_accepts_boundary_and_refuses_before_delegation() {
     let over = boundary + "a";
     assert!(matches!(D::String.interpret(&over), Err(E::InputTooLarge)));
 }
+
+#[test]
+fn typed_value_view_is_explicitly_borrowed_from_checked_owner() {
+    fn view<'a>(owner: &'a XsdInterpretation) -> XsdValue<'a> {
+        owner.value()
+    }
+    let owner = D::Integer.interpret("+01").unwrap();
+    let XsdValue::Numeric(number) = view(&owner) else {
+        panic!("expected numeric view");
+    };
+    assert_eq!(number.lexical(), "+01");
+}

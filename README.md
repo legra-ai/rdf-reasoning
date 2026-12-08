@@ -915,3 +915,5 @@ JSON/Postcard carries only selected IRI and original lexical input and recompute
 the result. Outer decoders own pre-callback allocation limits and strict frame/EOF
 consumption; generic Serde cannot detect arbitrary trailing bytes in a
 non-self-describing stream.
+
+`XsdValue` and its numeric provenance are borrowed views of the checked owned interpretation. They cannot outlive it and have no independent owned transport.

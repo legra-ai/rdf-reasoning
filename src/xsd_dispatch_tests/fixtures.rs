@@ -254,7 +254,7 @@ pub(super) fn cases() -> [(D, &'static str, &'static str, &'static str, Expected
         ),
     ]
 }
-pub(super) fn expected(value: &XsdValue, wanted: Expected) {
+pub(super) fn expected(value: XsdValue<'_>, wanted: Expected) {
     match (value, wanted) {
         (XsdValue::Numeric(v), Expected::Numeric(w)) => assert_eq!(v.value(), &w),
         (XsdValue::String(v), Expected::String(w)) => assert_eq!(v.value(), w),

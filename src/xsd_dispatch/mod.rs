@@ -9,6 +9,7 @@ use crate::{
 };
 pub use error::{UnsupportedXsdDatatype, XsdInterpretationError};
 pub use selector::XsdDatatype;
+use value::{OwnedNumeric, OwnedValue};
 pub use value::{XsdInterpretation, XsdNumericInterpretation, XsdValue};
 /// Maximum original UTF-8 bytes before any dispatcher-owned copy or helper delegation.
 pub const XSD_INTERPRETATION_MAX_BYTES: usize = 1_048_576;
@@ -25,153 +26,143 @@ impl XsdDatatype {
             return Err(XsdInterpretationError::InputTooLarge);
         }
         let value = match self {
-            Self::Decimal => {
-                XsdValue::Numeric(XsdNumericInterpretation::parse(N::Decimal, lexical)?)
+            Self::Decimal => OwnedValue::Numeric(OwnedNumeric::parse(N::Decimal, lexical)?),
+            Self::Integer => OwnedValue::Numeric(OwnedNumeric::parse(N::Integer, lexical)?),
+            Self::Float => OwnedValue::Numeric(OwnedNumeric::parse(N::Float, lexical)?),
+            Self::Double => OwnedValue::Numeric(OwnedNumeric::parse(N::Double, lexical)?),
+            Self::NonPositiveInteger => {
+                OwnedValue::Numeric(OwnedNumeric::parse(N::NonPositiveInteger, lexical)?)
             }
-            Self::Integer => {
-                XsdValue::Numeric(XsdNumericInterpretation::parse(N::Integer, lexical)?)
+            Self::NegativeInteger => {
+                OwnedValue::Numeric(OwnedNumeric::parse(N::NegativeInteger, lexical)?)
             }
-            Self::Float => XsdValue::Numeric(XsdNumericInterpretation::parse(N::Float, lexical)?),
-            Self::Double => XsdValue::Numeric(XsdNumericInterpretation::parse(N::Double, lexical)?),
-            Self::NonPositiveInteger => XsdValue::Numeric(XsdNumericInterpretation::parse(
-                N::NonPositiveInteger,
-                lexical,
-            )?),
-            Self::NegativeInteger => XsdValue::Numeric(XsdNumericInterpretation::parse(
-                N::NegativeInteger,
-                lexical,
-            )?),
-            Self::Long => XsdValue::Numeric(XsdNumericInterpretation::parse(N::Long, lexical)?),
-            Self::Int => XsdValue::Numeric(XsdNumericInterpretation::parse(N::Int, lexical)?),
-            Self::Short => XsdValue::Numeric(XsdNumericInterpretation::parse(N::Short, lexical)?),
-            Self::Byte => XsdValue::Numeric(XsdNumericInterpretation::parse(N::Byte, lexical)?),
-            Self::NonNegativeInteger => XsdValue::Numeric(XsdNumericInterpretation::parse(
-                N::NonNegativeInteger,
-                lexical,
-            )?),
+            Self::Long => OwnedValue::Numeric(OwnedNumeric::parse(N::Long, lexical)?),
+            Self::Int => OwnedValue::Numeric(OwnedNumeric::parse(N::Int, lexical)?),
+            Self::Short => OwnedValue::Numeric(OwnedNumeric::parse(N::Short, lexical)?),
+            Self::Byte => OwnedValue::Numeric(OwnedNumeric::parse(N::Byte, lexical)?),
+            Self::NonNegativeInteger => {
+                OwnedValue::Numeric(OwnedNumeric::parse(N::NonNegativeInteger, lexical)?)
+            }
             Self::UnsignedLong => {
-                XsdValue::Numeric(XsdNumericInterpretation::parse(N::UnsignedLong, lexical)?)
+                OwnedValue::Numeric(OwnedNumeric::parse(N::UnsignedLong, lexical)?)
             }
-            Self::UnsignedInt => {
-                XsdValue::Numeric(XsdNumericInterpretation::parse(N::UnsignedInt, lexical)?)
-            }
+            Self::UnsignedInt => OwnedValue::Numeric(OwnedNumeric::parse(N::UnsignedInt, lexical)?),
             Self::UnsignedShort => {
-                XsdValue::Numeric(XsdNumericInterpretation::parse(N::UnsignedShort, lexical)?)
+                OwnedValue::Numeric(OwnedNumeric::parse(N::UnsignedShort, lexical)?)
             }
             Self::UnsignedByte => {
-                XsdValue::Numeric(XsdNumericInterpretation::parse(N::UnsignedByte, lexical)?)
+                OwnedValue::Numeric(OwnedNumeric::parse(N::UnsignedByte, lexical)?)
             }
-            Self::PositiveInteger => XsdValue::Numeric(XsdNumericInterpretation::parse(
-                N::PositiveInteger,
-                lexical,
-            )?),
-            Self::String => XsdValue::String(
+            Self::PositiveInteger => {
+                OwnedValue::Numeric(OwnedNumeric::parse(N::PositiveInteger, lexical)?)
+            }
+            Self::String => OwnedValue::String(
                 S::String
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::NormalizedString => XsdValue::String(
+            Self::NormalizedString => OwnedValue::String(
                 S::NormalizedString
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::Token => XsdValue::String(
+            Self::Token => OwnedValue::String(
                 S::Token
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::Language => XsdValue::String(
+            Self::Language => OwnedValue::String(
                 S::Language
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::Name => XsdValue::String(
+            Self::Name => OwnedValue::String(
                 S::Name
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::NcName => XsdValue::String(
+            Self::NcName => OwnedValue::String(
                 S::NcName
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::NmToken => XsdValue::String(
+            Self::NmToken => OwnedValue::String(
                 S::NmToken
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::String)?,
             ),
-            Self::DateTime => XsdValue::Calendar(
+            Self::DateTime => OwnedValue::Calendar(
                 C::DateTime
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::DateTimeStamp => XsdValue::Calendar(
+            Self::DateTimeStamp => OwnedValue::Calendar(
                 C::DateTimeStamp
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::Date => XsdValue::Calendar(
+            Self::Date => OwnedValue::Calendar(
                 C::Date
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::Time => XsdValue::Calendar(
+            Self::Time => OwnedValue::Calendar(
                 C::Time
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::GYear => XsdValue::Calendar(
+            Self::GYear => OwnedValue::Calendar(
                 C::GYear
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::GYearMonth => XsdValue::Calendar(
+            Self::GYearMonth => OwnedValue::Calendar(
                 C::GYearMonth
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::GMonth => XsdValue::Calendar(
+            Self::GMonth => OwnedValue::Calendar(
                 C::GMonth
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::GDay => XsdValue::Calendar(
+            Self::GDay => OwnedValue::Calendar(
                 C::GDay
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::GMonthDay => XsdValue::Calendar(
+            Self::GMonthDay => OwnedValue::Calendar(
                 C::GMonthDay
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Calendar)?,
             ),
-            Self::Duration => XsdValue::Duration(
+            Self::Duration => OwnedValue::Duration(
                 D::Duration
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Duration)?,
             ),
-            Self::YearMonthDuration => XsdValue::Duration(
+            Self::YearMonthDuration => OwnedValue::Duration(
                 D::YearMonthDuration
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Duration)?,
             ),
-            Self::DayTimeDuration => XsdValue::Duration(
+            Self::DayTimeDuration => OwnedValue::Duration(
                 D::DayTimeDuration
                     .parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Duration)?,
             ),
-            Self::Boolean => XsdValue::Boolean(
+            Self::Boolean => OwnedValue::Boolean(
                 XsdBooleanValue::parse_lexical(lexical).map_err(XsdInterpretationError::Boolean)?,
             ),
-            Self::HexBinary => XsdValue::HexBinary(
+            Self::HexBinary => OwnedValue::HexBinary(
                 XsdHexBinaryValue::parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Binary)?,
             ),
-            Self::Base64Binary => XsdValue::Base64Binary(
+            Self::Base64Binary => OwnedValue::Base64Binary(
                 XsdBase64BinaryValue::parse_lexical(lexical)
                     .map_err(XsdInterpretationError::Binary)?,
             ),
-            Self::AnyUri => XsdValue::AnyUri(
+            Self::AnyUri => OwnedValue::AnyUri(
                 XsdAnyUriValue::parse_lexical(lexical).map_err(XsdInterpretationError::AnyUri)?,
             ),
         };
