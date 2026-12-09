@@ -65,6 +65,16 @@ The new exhaustive enum variant requires explicit handling when adopting the
 shared model. This does not change any RDF/OWL preset or establish execution
 support in a consuming reasoner.
 
+Custom expressions can retain scalar computations inside Boolean predicates,
+select branches with `BindExpr::If`, and compare exact term identity with
+`BuiltinFilter::SameTerm`. Each operation and nested operand requires its exact
+capability. `Eq` support does not admit `SameTerm`. Static validation inspects
+both conditional branches even when an evaluator would select only one.
+Boolean predicate operands use `BuiltinFilter<BindExpr>`; body filters retain
+the default `BuiltinFilter<Term>` type. Consumers matching binding or filter
+enums exhaustively must handle the new variants or reject them explicitly.
+These representation changes do not implement evaluation or expand a preset.
+
 The model's weak-acyclicity analysis uses termination law 5, accounting for
 clock-dependent value invention and the selected equality regime. `validate_for`
 uses the profile's equality mode; direct callers can select it with
