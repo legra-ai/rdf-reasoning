@@ -126,3 +126,12 @@ pub use rdf_xml::{RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCano
 
 #[cfg(test)]
 mod rdf12_rounding_tests;
+
+#[cfg(test)]
+mod xsd_dispatch_tests;
+
+mod xsd_dispatch;
+pub use xsd_dispatch::{
+    UnsupportedXsdDatatype, XSD_INTERPRETATION_MAX_BYTES, XsdDatatype, XsdInterpretation,
+    XsdInterpretationError, XsdNumericInterpretation, XsdValue,
+};
