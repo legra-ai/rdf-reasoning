@@ -86,8 +86,28 @@ supplies [effective Boolean value](https://www.w3.org/TR/sparql11-query/#ebv)
 and logical error semantics. The packaged `datalog_filter_conditions` tests
 check this representation against every preset without changing its rules.
 
-The model's weak-acyclicity analysis uses termination law 5, accounting for
-clock-dependent value invention and the selected equality regime. `validate_for`
+`BindExpr::IriWithBase(value, base)` retains an explicit base as a separate
+expression. Its exact capability is independent of unary context-based `Iri`.
+Both operands contribute to scope, limits, invocation controls and identity.
+Adapters must preserve them inside lazy expression contexts; selected evaluators
+retain IRI resolution, validation and undefined-result semantics.
+
+`TermString`, `IriToUri` and `EscapeHtmlUri` are distinct unary operations with
+independent capabilities. General term stringification retains evaluator-owned
+term formatting and blank-node scope. URI conversions differ from component
+encoding and HTML entity escaping; character conversion does not certify valid
+IRI syntax. Operands retain scope, limits, lazy undefined context and invocation
+controls. These representations implement no value conversion or escaping.
+
+The unary cast vocabulary includes nineteen distinct targets, covering numeric,
+Boolean, string, anyURI, date/time, duration and partial Gregorian datatypes.
+Each target requires its exact capability. Operand context, static scope and
+invocation controls remain visible; value conversion and admissible source-target
+pairs belong to the selected evaluator. These nodes implement no parsers or
+value-casting matrix.
+
+The model's weak-acyclicity analysis uses termination law 6, accounting for
+per-invocation value invention and the selected equality regime. `validate_for`
 uses the profile's equality mode; direct callers can select it with
 `check_weak_acyclicity_with_equality_mode`. Equality may merge constant tags that
 otherwise separate recursive generators. Failing this sufficient criterion is
@@ -95,21 +115,46 @@ not proof that every evaluation diverges. Positive atom sources are visible
 throughout each body scope, including before their literal position: an earlier
 `BIND` still carries invention edges from a later positive source. Derived
 bindings remain ordered and aggregate inner scopes remain independent. This
-corrects certificates that previously omitted those sources. Clock dependence
+corrects certificates that previously omitted those sources. Volatile dependence
 also flows through existential witnesses over the entire frontier, including
 variables that occur in other head atoms.
 
+`Rand`, `Uuid`, `StrUuid`, and `FreshBNode` represent nullary per-call value
+generators. `FreshBNode` selects zero-argument `BNODE()`; the existing `BNode`
+retains its operand. Every form needs its own capability. Law 6 conservatively
+retains invocation-control edges through nested expressions and aliases;
+representing a generator supplies no random source, allocation or execution.
+
 Certificates and violations require
 both the current `law_version` and their producing `equality_mode` in JSON/Postcard;
-missing or unsupported evidence is rejected. Read the stored identity through
+missing or unsupported evidence is rejected, including law-5 reports with valid modes. Read the stored identity through
 its getters and recompute cached contracts for the matching program/profile.
 
 Aggregate operators explicitly select input multiplicity, for example
-`CountDistinct`, `CountAll`, `SumAll`, and `SumDistinct`. The former unqualified
-Rust variants and JSON names are rejected. The original five operators retain
-their Postcard tags and program digest meanings; contract digests include the
-termination law. These model changes do not expand this crate's RDF/OWL presets
-or establish aggregate execution support in a consuming reasoner.
+`CountDistinct`, `CountAll`, `SumAll`, and `SumDistinct`. `AggregateBody` owns
+one `grouping`, one `inner_body` and an ordered `bindings` list. Each
+`AggregateBinding` supplies its own `result_var`, `computation` and `mode`.
+A computation can fold a scalar expression or select paired value/key inputs.
+Modes are per result: a single shared group can retain Stable and Relaxed
+bindings independently. All computations read only the inner scope, never
+another result. Targets must be distinct and fresh against outer exports and
+keys; only targets and keys leave the group.
+
+Zero bindings projects the grouping keys without inserting a dummy count. A
+global group projects an empty tuple and retains its explicit Omit/Emit policy.
+Use `Global { empty: Omit }`, `Global { empty: Emit }` or checked nonempty `Keys`;
+the borrowed `group_by()` getter returns those keys. Source adapters resolve
+language defaults before constructing a group. Replace former body-level
+`result_var`, `computation` and `mode` fields; the old shape is rejected.
+Profiles need `AggregateGroups`, including zero-result contexts, and every
+per-binding operation/mode capability. Existing exact operator tags retain
+their meanings. Aggregation remains rejected in `SameAs` mode.
+
+Program identities use the `program-digest/v4` domain: every program digest and
+its derived contract identity changes, including programs without aggregates.
+Ground-term digest identities are unchanged. Contract digests continue to bind
+the selected termination law. These model changes do not expand this crate's
+RDF/OWL presets or establish aggregate execution support in a consuming reasoner.
 
 ```rust
 use rdf_reasoning::Preset;
@@ -938,3 +983,27 @@ consumption; generic Serde cannot detect arbitrary trailing bytes in a
 non-self-describing stream.
 
 `XsdValue` and its numeric provenance are borrowed views of the checked owned interpretation. They cannot outlive it and have no independent owned transport.
+
+
+The shared model distinguishes integer-family and exact-decimal term predicates
+from `IsNumeric`. Each requires its own filter capability, including when its
+operand is a nested scalar expression. Structural support does not add preset
+rules or implement predicate execution in a consuming reasoner.
+
+
+`FilterKind::Bound` declares expression definedness independently of term
+classification or Boolean truthiness. Undefined expression results are false;
+operational failures propagate. Static rule scope remains strict, so this
+operation does not permit references to unsourced rule variables. Structural
+admission does not implement definedness evaluation in a consuming reasoner.
+
+Geographic distance migration: exhaustive scalar and capability matches must
+handle or explicitly reject `GeoDistance` with four ordered coordinate roles.
+Transport and capability admission do not calculate distance or select an Earth
+radius, numeric range, precision or undefined-result policy.
+
+Temporal component migration: exhaustive scalar matches must handle or reject
+`ConstructTemporal`, its twelve typed targets and their exact construction
+capabilities. A date-time-stamp offset is required; absent optional offsets are
+unzoned values and never request an implicit timezone. Value algorithms and
+unary datatype casts remain separate contracts.
