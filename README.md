@@ -75,6 +75,15 @@ the default `BuiltinFilter<Term>` type. Consumers matching binding or filter
 enums exhaustively must handle the new variants or reject them explicitly.
 These representation changes do not implement evaluation or expand a preset.
 
+A complete scalar filter condition can use `BindExpr::If` to select the
+adapter's actual Boolean true/false terms into a fresh variable, followed by a
+`BuiltinFilter::SameTerm` guard against that true term. Keep fallible operands
+inside the complete `Boolean`/`If` expression until it is materialized; an
+enclosing `Or` may handle a language-level undefined operand. The evaluator
+supplies [effective Boolean value](https://www.w3.org/TR/sparql11-query/#ebv)
+and logical error semantics. The packaged `datalog_filter_conditions` tests
+check this representation against every preset without changing its rules.
+
 The model's weak-acyclicity analysis uses termination law 5, accounting for
 clock-dependent value invention and the selected equality regime. `validate_for`
 uses the profile's equality mode; direct callers can select it with
