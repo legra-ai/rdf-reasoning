@@ -150,3 +150,37 @@ fn only_exported_clock_dependent_results_add_conservative_control_edges() {
         verify(&generated);
     }
 }
+
+#[test]
+fn materialized_conditions_follow_derived_producers_in_every_catalogue() {
+    for preset in Preset::ALL {
+        let expression = BindExpr::Boolean(Box::new(BuiltinFilter::SameTerm(
+            BindExpr::Term(var("derived")),
+            BindExpr::Term(encoded(true)),
+        )));
+        let producer = Literal::Bind {
+            var: VariableSymbol::new("derived"),
+            expr: BindExpr::Term(var("x")),
+        };
+        let mut p = extension(preset, expression, "guard", "x");
+        let mut original = p.clone();
+        let original_rule = original.rules.last_mut().unwrap();
+        original_rule.body = vec![
+            original_rule.body[0].clone(),
+            Literal::Filter(BuiltinFilter::SameTerm(var("derived"), encoded(true))),
+            producer.clone(),
+        ];
+        verify(&original);
+        p.rules.last_mut().unwrap().body.push(producer.clone());
+        assert!(matches!(
+            p.validate(),
+            Err(ProgramValidationError::UnsafeBind { .. })
+        ));
+        assert!(serde_json::from_str::<Program>(&serde_json::to_string(&p).unwrap()).is_err());
+        assert!(postcard::from_bytes::<Program>(&postcard::to_allocvec(&p).unwrap()).is_err());
+        let rule = p.rules.last_mut().unwrap();
+        rule.body.pop().unwrap();
+        rule.body.insert(1, producer);
+        verify(&p);
+    }
+}

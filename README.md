@@ -77,7 +77,9 @@ These representation changes do not implement evaluation or expand a preset.
 
 A complete scalar filter condition can use `BindExpr::If` to select the
 adapter's actual Boolean true/false terms into a fresh variable, followed by a
-`BuiltinFilter::SameTerm` guard against that true term. Keep fallible operands
+`BuiltinFilter::SameTerm` guard against that true term. Schedule the new
+binding after any derived bindings or aggregate exports it references. Keep
+fallible operands
 inside the complete `Boolean`/`If` expression until it is materialized; an
 enclosing `Or` may handle a language-level undefined operand. The evaluator
 supplies [effective Boolean value](https://www.w3.org/TR/sparql11-query/#ebv)
