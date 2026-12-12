@@ -1,8 +1,8 @@
 //! Positive atoms bind a scope regardless of where its BIND literals appear.
 
 use datalog_structural_model::{
-    AggregateBody, Aggregator, BindExpr, DatalogCapabilities, DatalogProfile, EqualityMode,
-    Literal, ProfileCheckError, Program, Rule, VariableSymbol,
+    AggregateBody, AggregateComputation, Aggregator, BindExpr, DatalogCapabilities, DatalogProfile,
+    EqualityMode, Literal, ProfileCheckError, Program, Rule, VariableSymbol,
 };
 use datalog_structural_model::{Atom, ConstantSymbol, PredicateSymbol, Term};
 use rdf_reasoning::Preset;
@@ -66,7 +66,7 @@ fn assert_finite(extension: Program, depth: usize, edges: usize) {
         value.rules.extend(extension.rules.clone());
         value.validate().unwrap();
         let certificate = value.check_weak_acyclicity().unwrap();
-        assert_eq!(certificate.law_version().get(), 5);
+        assert_eq!(certificate.law_version().get(), 6);
         assert_eq!(certificate.skolem_depth(), depth);
         assert_eq!(certificate.special_edges(), edges);
         let json = serde_json::to_string(&certificate).unwrap();
@@ -133,13 +133,29 @@ fn acyclic_forward_bindings_retain_their_invention_depth() {
 fn aggregate_inner_forward_bindings_feed_exported_values() {
     for group_key in [false, true] {
         let aggregate = AggregateBody {
-            result_var: VariableSymbol::new("fold"),
-            aggregator: Aggregator::CountAll,
-            input_var: VariableSymbol::new(if group_key { "x" } else { "generated" }),
-            group_by: if group_key {
-                vec![VariableSymbol::new("generated")]
+            bindings: vec![datalog_structural_model::AggregateBinding {
+                result_var: VariableSymbol::new("fold"),
+                computation: AggregateComputation::Fold {
+                    aggregator: Aggregator::CountAll,
+                    input: BindExpr::Term(Term::Variable(VariableSymbol::new(if group_key {
+                        "x"
+                    } else {
+                        "generated"
+                    }))),
+                },
+                mode: datalog_structural_model::AggregateMode::Stable,
+            }],
+            grouping: if group_key {
+                datalog_structural_model::AggregateGrouping::Keys(
+                    datalog_structural_model::GroupKeys::try_new(vec![VariableSymbol::new(
+                        "generated",
+                    )])
+                    .unwrap(),
+                )
             } else {
-                vec![]
+                datalog_structural_model::AggregateGrouping::Global {
+                    empty: datalog_structural_model::EmptyGroupPolicy::Omit,
+                }
             },
             inner_body: vec![
                 increment("x", "generated"),

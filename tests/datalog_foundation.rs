@@ -1,9 +1,9 @@
 //! Catalogue programs compose with corrected shared Datalog validation.
 
 use datalog_structural_model::{
-    AggregateBody, AggregateMultiplicity, Aggregator, Atom, BindExpr, ConstantSymbol,
-    DatalogCapabilities, DatalogFeature, DatalogProfile, EqualityMode, Literal, PredicateSymbol,
-    ProfileCheckError, Rule, RuleIndex, Term, VariableSymbol,
+    AggregateBody, AggregateComputation, AggregateMultiplicity, Aggregator, Atom, BindExpr,
+    ConstantSymbol, DatalogCapabilities, DatalogFeature, DatalogProfile, EqualityMode, Literal,
+    PredicateSymbol, ProfileCheckError, Rule, RuleIndex, Term, VariableSymbol,
 };
 use rdf_reasoning::Preset;
 
@@ -27,10 +27,17 @@ fn catalogue_program_accepts_aggregate_exports_in_a_later_binding() {
                 atom("urn:test:output", Term::Variable(copy.clone())),
                 vec![
                     Literal::Aggregate(AggregateBody {
-                        result_var: total.clone(),
-                        aggregator: operator,
-                        input_var: input.clone(),
-                        group_by: vec![],
+                        bindings: vec![datalog_structural_model::AggregateBinding {
+                            result_var: total.clone(),
+                            computation: AggregateComputation::Fold {
+                                aggregator: operator,
+                                input: BindExpr::Term(Term::Variable(input.clone())),
+                            },
+                            mode: datalog_structural_model::AggregateMode::Stable,
+                        }],
+                        grouping: datalog_structural_model::AggregateGrouping::Global {
+                            empty: datalog_structural_model::EmptyGroupPolicy::Omit,
+                        },
                         inner_body: vec![Literal::Positive(atom(
                             "urn:test:input",
                             Term::Variable(input.clone()),
