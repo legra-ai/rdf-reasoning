@@ -528,6 +528,21 @@ these entries do not enable a complete OWL or Python compatibility profile.
 Identifiers and checked rules support format-neutral Serde, including JSON and
 Postcard.
 
+### Shared XSD implementation
+
+The 23 nonnumeric XSD mappings (boolean, string-derived, binary, anyURI,
+calendar and duration) and `ExactNumber` come from
+[`xsd-datatypes`](https://github.com/legra-ai/xsd-datatypes).
+The public names here re-export those same checked types; there is no parallel
+implementation. XML 1.1 character/name checks use that foundation as well.
+The [coverage record](https://github.com/legra-ai/xsd-datatypes/blob/v0.1.0-alpha.1/docs/coverage.md)
+states the shared operations and resource limits.
+
+`rdf-reasoning` owns the RDF recognition maps, 39-selector optional dispatcher,
+RDF-only datatype semantics, inference rules and OWL numeric policy. Extracting
+a mapping does not add a datatype to the mandatory RDF map or change RDF term
+identity. See [the shared ownership decision](docs/decisions/0035-shared-xsd-foundation.md).
+
 ### Exact finite numeric values
 
 `ExactNumber` supplies canonical value-equality keys for finite integer,

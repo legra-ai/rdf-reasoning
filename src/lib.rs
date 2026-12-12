@@ -3,7 +3,6 @@
 mod floating_lexical;
 mod list;
 mod literal;
-mod number;
 mod numeric_lexical;
 mod owl_axioms;
 mod owl_contradictions;
@@ -24,14 +23,9 @@ mod rdf12_proposition;
 mod rdf_json;
 mod rdf_xml;
 mod rule;
-mod xsd_any_uri;
-mod xsd_binary;
-mod xsd_boolean;
-mod xsd_string;
 
 pub use list::{ListRuleId, RDF_LIST_MEMBER_RELATION};
 pub use literal::{LITERAL_VALUE_RELATION, LiteralRuleId};
-pub use number::{ExactNumber, ExactNumberError};
 pub use numeric_lexical::NumericLexicalError;
 pub use owl_axioms::OwlRlAxiomId;
 pub use owl_contradictions::OwlContradictionRuleId;
@@ -58,6 +52,7 @@ pub use rdf12_occurrence::{
 };
 pub use rdf12_proposition::Rdf12PropositionRuleId;
 pub use rule::{RuleId, TRIPLE_RELATION};
+pub use xsd_datatypes::{ExactNumber, ExactNumberError};
 
 #[cfg(test)]
 mod rdf_json_tests;
@@ -70,7 +65,7 @@ pub use rdf_xml::{
 #[cfg(test)]
 mod xsd_boolean_tests;
 
-pub use xsd_boolean::{XSD_BOOLEAN_MAX_BYTES, XsdBooleanError, XsdBooleanValue};
+pub use xsd_datatypes::{XSD_BOOLEAN_MAX_BYTES, XsdBooleanError, XsdBooleanValue};
 
 #[cfg(test)]
 mod numeric_requirement_tests;
@@ -80,27 +75,26 @@ mod xsd_string_tests;
 #[cfg(test)]
 mod xsd_string_transport_tests;
 
-pub use xsd_string::{XSD_STRING_MAX_BYTES, XsdStringDatatype, XsdStringError, XsdStringValue};
+pub use xsd_datatypes::{XSD_STRING_MAX_BYTES, XsdStringDatatype, XsdStringError, XsdStringValue};
 
 #[cfg(test)]
 mod xsd_any_uri_tests;
 
-pub use xsd_any_uri::{XSD_ANY_URI_MAX_BYTES, XsdAnyUriError, XsdAnyUriValue};
+pub use xsd_datatypes::{XSD_ANY_URI_MAX_BYTES, XsdAnyUriError, XsdAnyUriValue};
 
 #[cfg(test)]
 mod xsd_binary_tests;
 #[cfg(test)]
 mod xsd_binary_transport_tests;
 
-pub use xsd_binary::{
+pub use xsd_datatypes::{
     XSD_BINARY_MAX_BYTES, XsdBase64BinaryValue, XsdBinaryError, XsdHexBinaryValue,
 };
 
 #[cfg(test)]
 mod xsd_calendar_tests;
 
-mod xsd_calendar;
-pub use xsd_calendar::{
+pub use xsd_datatypes::{
     XSD_CALENDAR_MAX_BYTES, XsdCalendarDatatype, XsdCalendarError, XsdCalendarValue,
 };
 
@@ -110,8 +104,7 @@ mod xsd_calendar_transport_tests;
 #[cfg(test)]
 mod xsd_duration_tests;
 
-mod xsd_duration;
-pub use xsd_duration::{
+pub use xsd_datatypes::{
     XSD_DURATION_MAX_BYTES, XSD_DURATION_MAX_DIGITS, XsdDurationDatatype, XsdDurationError,
     XsdDurationValue,
 };

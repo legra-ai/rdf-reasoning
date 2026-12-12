@@ -32,9 +32,7 @@ impl Lexical {
             XmlVersion::Xml10 => {
                 matches!(u32::from(c), 9 | 10 | 13 | 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff)
             }
-            XmlVersion::Xml11 => {
-                matches!(u32::from(c), 1..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff)
-            }
+            XmlVersion::Xml11 => xsd_datatypes::Xml11Characters::contains(c),
         }
     }
     pub fn literal_allowed(c: char, version: XmlVersion) -> bool {
@@ -133,22 +131,13 @@ impl Lexical {
         Ok(c)
     }
     pub(crate) fn name_start(c: char) -> bool {
-        c == '_'
-            || c.is_ascii_alphabetic()
-            || matches!(u32::from(c),
-            0xc0..=0xd6 | 0xd8..=0xf6 | 0xf8..=0x2ff | 0x370..=0x37d | 0x37f..=0x1fff |
-            0x200c..=0x200d | 0x2070..=0x218f | 0x2c00..=0x2fef | 0x3001..=0xd7ff |
-            0xf900..=0xfdcf | 0xfdf0..=0xfffd | 0x10000..=0xeffff)
+        xsd_datatypes::Xml11Name::name_start(c)
     }
     pub(crate) fn name_char(c: char) -> bool {
-        Self::name_start(c)
-            || c.is_ascii_digit()
-            || matches!(c, '-' | '.' | '\u{b7}')
-            || matches!(u32::from(c), 0x300..=0x36f | 0x203f..=0x2040)
+        xsd_datatypes::Xml11Name::name_char(c)
     }
     pub(crate) fn ncname(text: &str) -> bool {
-        let mut chars = text.chars();
-        chars.next().is_some_and(Self::name_start) && chars.all(Self::name_char)
+        xsd_datatypes::Xml11Name::ncname(text)
     }
     pub fn qname(text: &str) -> Result<(Option<&str>, &str), Error> {
         if let Some((prefix, local)) = text.split_once(':') {
