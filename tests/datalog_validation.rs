@@ -1,8 +1,8 @@
 //! Catalogue extensions preserve the shared model's validation trust boundary.
 
 use datalog_structural_model::{
-    AggregateBody, Aggregator, Atom, Literal, LiteralIndex, LiteralPath, PredicateSymbol, Program,
-    Rule, Term, VariableSymbol,
+    AggregateBody, AggregateComputation, Aggregator, Atom, BindExpr, Literal, LiteralIndex,
+    LiteralPath, PredicateSymbol, Program, Rule, Term, VariableSymbol,
 };
 use rdf_reasoning::Preset;
 
@@ -17,10 +17,17 @@ fn aggregate_extension(preset: &Preset, result: &str) -> Program {
             terms: vec![Term::Variable(VariableSymbol::new(result))],
         },
         vec![Literal::Aggregate(AggregateBody {
-            result_var: VariableSymbol::new(result),
-            aggregator: Aggregator::CountDistinct,
-            input_var: input.clone(),
-            group_by: vec![group.clone()],
+            bindings: vec![datalog_structural_model::AggregateBinding {
+                result_var: VariableSymbol::new(result),
+                computation: AggregateComputation::Fold {
+                    aggregator: Aggregator::CountDistinct,
+                    input: BindExpr::Term(Term::Variable(input.clone())),
+                },
+                mode: datalog_structural_model::AggregateMode::Stable,
+            }],
+            grouping: datalog_structural_model::AggregateGrouping::Keys(
+                datalog_structural_model::GroupKeys::try_new(vec![group.clone()]).unwrap(),
+            ),
             inner_body: vec![Literal::Positive(Atom {
                 predicate: PredicateSymbol::new("urn:test:input"),
                 terms: vec![Term::Variable(group), Term::Variable(input)],

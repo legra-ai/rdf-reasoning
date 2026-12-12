@@ -19,7 +19,7 @@ quick-xml = "=0.42.0"
 iri-rfc3987 = "=0.3.15"
 serde_json = { version = "1", features = ["raw_value"] }
 num-bigint = "0.5.1"
-datalog-structural-model = "=3.2.19"
+datalog-structural-model = "=3.2.25"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]

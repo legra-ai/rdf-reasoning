@@ -111,7 +111,7 @@ fn assert_uncertified(extension: Program, kind: InventionKind) {
 fn assert_finite(extension: Program, edges: usize, depth: usize) {
     for program in catalogues(&extension) {
         let certificate = program.check_weak_acyclicity().unwrap();
-        assert_eq!(certificate.law_version().get(), 5);
+        assert_eq!(certificate.law_version().get(), 6);
         assert_eq!(certificate.special_edges(), edges);
         assert_eq!(certificate.skolem_depth(), depth);
         let bytes = postcard::to_allocvec(&certificate).unwrap();
