@@ -1,7 +1,7 @@
 //! Catalogue extensions retain stack-safe shared-model admission and discovery.
 use datalog_structural_model::{
-    Atom, BindExpr, BindingKind, BuiltinFilter, DatalogFeature, FilterKind, Literal,
-    PredicateSymbol, Rule, Term, VariableSymbol,
+    Atom, BindExpr, BindingKind, BuiltinFilter, DatalogCapabilities, DatalogFeature,
+    DatalogProfile, EqualityMode, FilterKind, Literal, PredicateSymbol, Rule, Term, VariableSymbol,
 };
 use rdf_reasoning::{Preset, TRIPLE_RELATION};
 use std::{env, process::Command, thread};
@@ -47,6 +47,12 @@ fn catalogue_extensions_validate_and_discover_deep_scalar_requirements() {
                 ));
                 let correct = match operation.as_str() {
                     "validate" => program.validate().is_ok(),
+                    "profile" => program
+                        .validate_for(&DatalogProfile::new(
+                            DatalogCapabilities::all_model_features(),
+                            EqualityMode::Default,
+                        ))
+                        .is_ok(),
                     "requirements" => {
                         let requirements = program.required_capabilities();
                         requirements.contains(&DatalogFeature::Binding(BindingKind::Boolean))
@@ -63,9 +69,9 @@ fn catalogue_extensions_validate_and_discover_deep_scalar_requirements() {
             .unwrap();
         return;
     }
-    // bounded: two fixed depths and operations across six finite catalogues.
+    // bounded: two fixed depths and three inspection operations across six finite catalogues.
     for depth in [4, 4096] {
-        for operation in ["validate", "requirements"] {
+        for operation in ["validate", "requirements", "profile"] {
             for preset in Preset::ALL {
                 let mode = format!("{depth}:{operation}:{}", preset.name());
                 let output = Command::new(env::current_exe().unwrap())
