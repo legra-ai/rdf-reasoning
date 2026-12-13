@@ -60,20 +60,14 @@ impl Rdf12Datatype {
         if self != Self::String {
             return Ok(());
         }
-        for (byte_offset, character) in lexical.char_indices() {
-            if !Self::is_xml11_char(character) {
-                return Err(Rdf12LexicalError {
-                    byte_offset: u64::try_from(byte_offset)
-                        .expect("UTF-8 fragment byte offsets must fit in u64"),
-                    character,
-                });
-            }
-        }
-        Ok(())
+        xsd_datatypes::Xml11Characters::validate(lexical).map_err(|error| Rdf12LexicalError {
+            byte_offset: error.byte_offset(),
+            character: error.character(),
+        })
     }
 
     fn is_xml11_char(character: char) -> bool {
-        matches!(character, '\u{1}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
+        xsd_datatypes::Xml11Characters::contains(character)
     }
 }
 

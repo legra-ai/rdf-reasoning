@@ -342,6 +342,7 @@ dependencies = [
  "rhusky",
  "serde",
  "serde_json",
+ "xsd-datatypes",
 ]
 
 [[package]]
@@ -616,6 +617,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link",
+]
+
+[[package]]
+name = "xsd-datatypes"
+version = "0.1.0-alpha.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6d6ce27d0340fce521c4666e1182b3055190b7ad1ec95ac37c6ae2104b66aecd"
+dependencies = [
+ "num-bigint",
+ "rhusky",
+ "serde",
 ]
 
 [[package]]
