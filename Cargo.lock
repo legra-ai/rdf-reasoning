@@ -100,18 +100,18 @@ dependencies = [
 
 [[package]]
 name = "cpufeatures"
-version = "0.3.1"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
+checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.27"
+version = "3.2.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "726e96694912b67a7a11aebf96840de5e8c9a145c0356e98572cb66d0704e110"
+checksum = "4cd681b9db8118270cc163088c22418d755a8226de76774c77237041cc85973d"
 dependencies = [
  "blake3",
  "rhusky",
