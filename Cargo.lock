@@ -109,9 +109,9 @@ dependencies = [
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.25"
+version = "3.2.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fa36c9f8ad63755406f49011b95d08193f9ae2d529f61e7d20ddce65af7f11db"
+checksum = "726e96694912b67a7a11aebf96840de5e8c9a145c0356e98572cb66d0704e110"
 dependencies = [
  "blake3",
  "rhusky",
@@ -200,9 +200,9 @@ dependencies = [
 
 [[package]]
 name = "iri-rfc3987"
-version = "0.3.15"
+version = "0.3.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ef2f667c3bd8372408290bc2acf15aef320901712d83ee523d55f1918a24ef7"
+checksum = "7dca6707edf2bde742df3cc281388da7e26247c76df7eca9b6b60b9b0a581bff"
 dependencies = [
  "borrow-or-share",
  "ref-cast",

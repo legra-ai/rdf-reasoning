@@ -9,6 +9,7 @@
 
 #[cfg(test)]
 mod tests {
+    use datalog_structural_model::Program;
     use iri_rfc3987::{Iri, IriRef};
     use rdf_reasoning::Preset;
     use rdf_structural_model::Term;
@@ -17,7 +18,8 @@ mod tests {
     fn shared_iri_and_rdf_types_resolve_with_every_catalogue() {
         let _: Term = Term::iri(Iri::parse_owned("urn:consumer:checked".to_owned()).unwrap());
         for preset in Preset::ALL {
-            preset.program().validate().unwrap();
+            let program: Program = preset.program();
+            program.validate().unwrap();
         }
     }
 
