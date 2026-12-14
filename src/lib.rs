@@ -126,3 +126,17 @@ pub use xsd_dispatch::{
     UnsupportedXsdDatatype, XSD_INTERPRETATION_MAX_BYTES, XsdDatatype, XsdInterpretation,
     XsdInterpretationError, XsdNumericInterpretation, XsdValue,
 };
+
+/// Identity of the rule catalogue compiled from this release.
+pub const RULE_CATALOGUE_ID: &str = concat!("rdf-reasoning/", env!("CARGO_PKG_VERSION"));
+
+#[cfg(test)]
+mod catalogue_identity_tests {
+    #[test]
+    fn catalogue_identity_reports_the_compiled_package_version() {
+        assert_eq!(
+            crate::RULE_CATALOGUE_ID,
+            format!("rdf-reasoning/{}", env!("CARGO_PKG_VERSION"))
+        );
+    }
+}
