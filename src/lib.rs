@@ -1,9 +1,7 @@
 #![doc = include_str!("../README.md")]
 
-mod floating_lexical;
 mod list;
 mod literal;
-mod numeric_lexical;
 mod owl_axioms;
 mod owl_contradictions;
 mod owl_numeric;
@@ -26,7 +24,6 @@ mod rule;
 
 pub use list::{ListRuleId, RDF_LIST_MEMBER_RELATION};
 pub use literal::{LITERAL_VALUE_RELATION, LiteralRuleId};
-pub use numeric_lexical::NumericLexicalError;
 pub use owl_axioms::OwlRlAxiomId;
 pub use owl_contradictions::OwlContradictionRuleId;
 pub use owl_numeric::{OwlFiniteNumericValue, OwlNumericDatatype, OwlNumericValue};
@@ -52,6 +49,7 @@ pub use rdf12_occurrence::{
 };
 pub use rdf12_proposition::Rdf12PropositionRuleId;
 pub use rule::{RuleId, TRIPLE_RELATION};
+pub use xsd_datatypes::NumericLexicalError;
 pub use xsd_datatypes::{ExactNumber, ExactNumberError};
 
 #[cfg(test)]
