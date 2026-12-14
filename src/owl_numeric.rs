@@ -1,74 +1,49 @@
-//! OWL numeric value identities, distinct from mathematical compatibility keys.
-
-use crate::{ExactNumber, ExactNumberError};
+//! OWL-specific membership policy over the shared XSD numeric values.
+use crate::{ExactNumberError, NumericLexicalError};
+use xsd_datatypes::{XsdNumericDatatype as Xsd, XsdNumericValue};
 
 /// A finite numeric value identity in the OWL decimal, float or double space.
 ///
-/// The three spaces are disjoint. Floating-point signed zeros retain distinct
-/// identities. Decimal-derived integer values share the decimal space. This
-/// type does not parse datatype lexical forms, implement datatype membership,
-/// or include infinities/NaN. Existing presets are unaffected.
+/// Primitive spaces and signed zeros retain the shared XSD identity. This
+/// policy rejects NaN and infinities; it does not select an RDF datatype map.
 #[derive(Clone, Debug, Eq, PartialEq, Hash, serde::Deserialize)]
-#[serde(try_from = "NumericWire")]
-pub struct OwlFiniteNumericValue(NumericWire);
-
-#[derive(Clone, Debug, Eq, PartialEq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields)]
-enum NumericWire {
-    Decimal(ExactNumber),
-    Float(u32),
-    Double(u64),
-}
-
+#[serde(try_from = "XsdNumericValue")]
+pub struct OwlFiniteNumericValue(XsdNumericValue);
 impl OwlFiniteNumericValue {
-    /// Construct a decimal-space value coefficient × 10^exponent.
-    ///
+    /// Construct an exact decimal-space value.
     /// # Errors
-    /// Rejects invalid ASCII integer coefficients and normalized exponent overflow.
+    /// Rejects invalid coefficients or compact exponent overflow.
     pub fn try_from_decimal(coefficient: &str, exponent: i64) -> Result<Self, ExactNumberError> {
-        ExactNumber::try_from_decimal(coefficient, exponent)
-            .map(|value| Self(NumericWire::Decimal(value)))
+        XsdNumericValue::try_from_decimal(coefficient, exponent).map(Self)
     }
-
-    /// Construct an OWL float-space identity from an already interpreted binary32 value.
-    ///
+    /// Construct a finite float-space identity without changing signed zeros.
     /// # Errors
-    /// Rejects infinities and NaN, outside this explicitly finite domain.
+    /// Rejects NaN and infinities.
     pub fn try_from_float(value: f32) -> Result<Self, ExactNumberError> {
         if !value.is_finite() {
             return Err(ExactNumberError::NonFinite);
         }
-        Ok(Self(NumericWire::Float(value.to_bits())))
+        Ok(Self(XsdNumericValue::from_float(value)))
     }
-
-    /// Construct an OWL double-space identity from an already interpreted binary64 value.
-    ///
+    /// Construct a finite double-space identity without changing signed zeros.
     /// # Errors
-    /// Rejects infinities and NaN, outside this explicitly finite domain.
+    /// Rejects NaN and infinities.
     pub fn try_from_double(value: f64) -> Result<Self, ExactNumberError> {
         if !value.is_finite() {
             return Err(ExactNumberError::NonFinite);
         }
-        Ok(Self(NumericWire::Double(value.to_bits())))
+        Ok(Self(XsdNumericValue::from_double(value)))
     }
 }
-
-impl TryFrom<NumericWire> for OwlFiniteNumericValue {
+impl TryFrom<XsdNumericValue> for OwlFiniteNumericValue {
     type Error = &'static str;
-
-    fn try_from(value: NumericWire) -> Result<Self, Self::Error> {
-        let valid = match &value {
-            NumericWire::Decimal(value) => value.is_finite_decimal(),
-            NumericWire::Float(bits) => f32::from_bits(*bits).is_finite(),
-            NumericWire::Double(bits) => f64::from_bits(*bits).is_finite(),
-        };
-        if !valid {
+    fn try_from(value: XsdNumericValue) -> Result<Self, Self::Error> {
+        if !value.is_finite() {
             return Err("expected a finite value in the selected OWL numeric space");
         }
         Ok(Self(value))
     }
 }
-
 impl serde::Serialize for OwlFiniteNumericValue {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.0.serialize(serializer)
@@ -121,122 +96,87 @@ pub enum OwlNumericDatatype {
     PositiveInteger,
 }
 
-/// A decimal, float or double OWL value identity, including non-finite floats.
+/// An OWL numeric identity with OWL membership policy over a checked XSD value.
 ///
-/// Equality and hashing mean datatype value identity, not IEEE arithmetic
-/// equality or facet comparison. Each floating space has one NaN identity:
-/// payload, sign and signaling bits do not denote separate XML Schema values.
-/// Signed zeros and the three value spaces remain distinct. This does not parse
-/// literals, implement facets, or enable datatype rules or complete presets.
-#[derive(Clone, Debug, Eq, PartialEq, Hash, serde::Deserialize)]
-#[serde(try_from = "NumericWire")]
-pub struct OwlNumericValue(NumericWire);
-
+/// Equality/hash retain the XSD primitive space, signed zeros and canonical NaN.
+/// Mathematical equality, RDF term identity and inference selection are separate.
+#[derive(Clone, Debug, Eq, PartialEq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub struct OwlNumericValue(XsdNumericValue);
 impl OwlNumericValue {
-    // XML Schema has a single NaN value in each floating space. Use fixed
-    // canonical quiet-NaN encodings, independent of the host's NAN constants.
-    const FLOAT_NAN: u32 = 0x7fc00000;
-    const DOUBLE_NAN: u64 = 0x7ff8000000000000;
-
-    /// Construct a decimal-space value coefficient × 10^exponent.
-    ///
+    /// Construct an exact decimal-space value.
     /// # Errors
-    /// Rejects invalid ASCII integer coefficients and normalized exponent overflow.
+    /// Rejects invalid coefficients or compact exponent overflow.
     pub fn try_from_decimal(coefficient: &str, exponent: i64) -> Result<Self, ExactNumberError> {
-        ExactNumber::try_from_decimal(coefficient, exponent)
-            .map(|value| Self(NumericWire::Decimal(value)))
+        XsdNumericValue::try_from_decimal(coefficient, exponent).map(Self)
     }
-
-    /// Construct a float-space identity, canonicalizing all NaN encodings.
+    /// Construct float identity using the shared canonical NaN representation.
     pub fn from_float(value: f32) -> Self {
-        Self(NumericWire::Float(if value.is_nan() {
-            Self::FLOAT_NAN
-        } else {
-            value.to_bits()
-        }))
+        Self(XsdNumericValue::from_float(value))
     }
-
-    /// Construct a double-space identity, canonicalizing all NaN encodings.
+    /// Construct double identity using the shared canonical NaN representation.
     pub fn from_double(value: f64) -> Self {
-        Self(NumericWire::Double(if value.is_nan() {
-            Self::DOUBLE_NAN
-        } else {
-            value.to_bits()
-        }))
+        Self(XsdNumericValue::from_double(value))
     }
-
-    /// Test membership in a selected datatype's value space, without coercion.
-    ///
-    /// Decimal values belong to rational and real, and to integer exactly when
-    /// integral. Float and double values belong only to their own selected
-    /// space, even for equal magnitudes, zeros, infinities or NaN. This query
-    /// evaluates interpreted values, not literal lexical validity.
+    /// Apply OWL membership policy to an already checked standard numeric value.
+    pub const fn from_standard(value: XsdNumericValue) -> Self {
+        Self(value)
+    }
+    /// Borrow the checked standard value without copying or reparsing.
+    pub const fn standard_value(&self) -> &XsdNumericValue {
+        &self.0
+    }
+    /// Test standard XSD membership or OWL real/rational membership, without coercion.
     pub fn is_member_of(&self, datatype: OwlNumericDatatype) -> bool {
-        match (&self.0, datatype) {
-            (NumericWire::Decimal(value), datatype) if datatype.is_integer_datatype() => {
-                datatype.contains_integer(value)
-            }
-            (
-                NumericWire::Decimal(_),
-                OwlNumericDatatype::Decimal
-                | OwlNumericDatatype::Rational
-                | OwlNumericDatatype::Real,
-            )
-            | (NumericWire::Float(_), OwlNumericDatatype::Float)
-            | (NumericWire::Double(_), OwlNumericDatatype::Double) => true,
-            _ => false,
+        match datatype.standard() {
+            Some(standard) => self.0.is_member_of(standard),
+            None => self.0.is_member_of(Xsd::Decimal),
         }
     }
 }
-
-impl TryFrom<NumericWire> for OwlNumericValue {
-    type Error = &'static str;
-
-    fn try_from(value: NumericWire) -> Result<Self, Self::Error> {
-        let valid = match &value {
-            NumericWire::Decimal(value) => value.is_finite_decimal(),
-            NumericWire::Float(bits) => !f32::from_bits(*bits).is_nan() || *bits == Self::FLOAT_NAN,
-            NumericWire::Double(bits) => {
-                !f64::from_bits(*bits).is_nan() || *bits == Self::DOUBLE_NAN
-            }
-        };
-        if !valid {
-            return Err("expected decimal or canonical floating value identity");
-        }
-        Ok(Self(value))
-    }
-}
-
-impl serde::Serialize for OwlNumericValue {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(serializer)
-    }
-}
-
 impl OwlNumericDatatype {
-    /// The exact datatype IRI used in generalized rdf:type assertions.
-    ///
-    /// Real and rational are general OWL numeric datatypes, excluded by OWL-RL.
+    const fn standard(self) -> Option<Xsd> {
+        match self {
+            Self::Decimal => Some(Xsd::Decimal),
+            Self::Integer => Some(Xsd::Integer),
+            Self::Float => Some(Xsd::Float),
+            Self::Double => Some(Xsd::Double),
+            Self::NonPositiveInteger => Some(Xsd::NonPositiveInteger),
+            Self::NegativeInteger => Some(Xsd::NegativeInteger),
+            Self::Long => Some(Xsd::Long),
+            Self::Int => Some(Xsd::Int),
+            Self::Short => Some(Xsd::Short),
+            Self::Byte => Some(Xsd::Byte),
+            Self::NonNegativeInteger => Some(Xsd::NonNegativeInteger),
+            Self::UnsignedLong => Some(Xsd::UnsignedLong),
+            Self::UnsignedInt => Some(Xsd::UnsignedInt),
+            Self::UnsignedShort => Some(Xsd::UnsignedShort),
+            Self::UnsignedByte => Some(Xsd::UnsignedByte),
+            Self::PositiveInteger => Some(Xsd::PositiveInteger),
+            Self::Real | Self::Rational => None,
+        }
+    }
+    /// Interpret a selected standard XSD lexical form using the shared implementation.
+    /// # Errors
+    /// Returns the shared grammar/range/representation errors; real/rational lexical
+    /// interpretation is explicitly unsupported. Raw parsing is caller-budgeted.
+    pub fn parse_lexical(self, lexical: &str) -> Result<OwlNumericValue, NumericLexicalError> {
+        let standard = self
+            .standard()
+            .ok_or(NumericLexicalError::UnsupportedDatatype)?;
+        standard
+            .parse_lexical(lexical)
+            .map(OwlNumericValue::from_standard)
+    }
+    /// Exact datatype IRI; OWL real/rational are outside the XSD selector catalog.
     pub const fn iri(self) -> &'static str {
         match self {
-            Self::NonPositiveInteger => "http://www.w3.org/2001/XMLSchema#nonPositiveInteger",
-            Self::NegativeInteger => "http://www.w3.org/2001/XMLSchema#negativeInteger",
-            Self::Long => "http://www.w3.org/2001/XMLSchema#long",
-            Self::Int => "http://www.w3.org/2001/XMLSchema#int",
-            Self::Short => "http://www.w3.org/2001/XMLSchema#short",
-            Self::Byte => "http://www.w3.org/2001/XMLSchema#byte",
-            Self::NonNegativeInteger => "http://www.w3.org/2001/XMLSchema#nonNegativeInteger",
-            Self::UnsignedLong => "http://www.w3.org/2001/XMLSchema#unsignedLong",
-            Self::UnsignedInt => "http://www.w3.org/2001/XMLSchema#unsignedInt",
-            Self::UnsignedShort => "http://www.w3.org/2001/XMLSchema#unsignedShort",
-            Self::UnsignedByte => "http://www.w3.org/2001/XMLSchema#unsignedByte",
-            Self::PositiveInteger => "http://www.w3.org/2001/XMLSchema#positiveInteger",
-            Self::Decimal => "http://www.w3.org/2001/XMLSchema#decimal",
-            Self::Integer => "http://www.w3.org/2001/XMLSchema#integer",
-            Self::Float => "http://www.w3.org/2001/XMLSchema#float",
-            Self::Double => "http://www.w3.org/2001/XMLSchema#double",
             Self::Real => "http://www.w3.org/2002/07/owl#real",
             Self::Rational => "http://www.w3.org/2002/07/owl#rational",
+            _ => self
+                .standard()
+                .expect("standard OWL numeric selector has an XSD mapping")
+                .iri(),
         }
     }
 }

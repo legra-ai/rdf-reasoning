@@ -530,16 +530,20 @@ Postcard.
 
 ### Shared XSD implementation
 
-The 23 nonnumeric XSD mappings (boolean, string-derived, binary, anyURI,
+The 39 XSD mappings (numeric, boolean, string-derived, binary, anyURI,
 calendar and duration) and `ExactNumber` come from
 [`xsd-datatypes`](https://github.com/legra-ai/xsd-datatypes).
 The public names here re-export those same checked types; there is no parallel
 implementation. XML 1.1 character/name checks use that foundation as well.
-The [coverage record](https://github.com/legra-ai/xsd-datatypes/blob/v0.1.0-alpha.1/docs/coverage.md)
+The [coverage record](https://github.com/legra-ai/xsd-datatypes/blob/v0.1.0-alpha.3/docs/coverage.md)
 states the shared operations and resource limits.
 
 `rdf-reasoning` owns the RDF recognition maps, 39-selector optional dispatcher,
-RDF-only datatype semantics, inference rules and OWL numeric policy. Extracting
+RDF-only datatype semantics, inference rules and OWL numeric policy. The OWL
+value facade wraps checked standard numeric values, adding real/rational
+membership and finite-only policy without another parser or identity codec.
+`standard_value()` borrows that shared value; `from_standard()` applies OWL
+policy to an already checked value without reparsing. Extracting
 a mapping does not add a datatype to the mandatory RDF map or change RDF term
 identity. See [the shared ownership decision](docs/decisions/0035-shared-xsd-foundation.md).
 
