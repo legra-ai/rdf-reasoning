@@ -6,8 +6,8 @@ publish = false
 [workspace]
 [dev-dependencies]
 rdf-reasoning = { path = "__REASONING_ROOT__" }
-rdf-structural-model = "0.7.30"
+rdf-structural-model = "0.7.31"
 iri-rfc3987 = "0.3.21"
-datalog-structural-model = "3.2.41"
+datalog-structural-model = "3.2.42"
 [lib]
 path = "consumer.rs"
