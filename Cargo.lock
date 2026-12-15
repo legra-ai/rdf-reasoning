@@ -109,9 +109,9 @@ dependencies = [
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.38"
+version = "3.2.39"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fcfef1c46381a9ad024046e488b2dedf6cf3dbd28a9e46d46092311b10c25c2c"
+checksum = "976bae338a44ccf74d887b72712ff9c88838b93f11e94650cac120c4c7161341"
 dependencies = [
  "blake3",
  "rhusky",
@@ -367,9 +367,9 @@ dependencies = [
 
 [[package]]
 name = "rhusky"
-version = "2.0.19"
+version = "2.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ed4f57e759a66347f0eb00bfbe7c51004f1f131baff010e60f0af7f34e4b552"
+checksum = "7d31c3cda36b0197edc008a15a245b140d0d96300e273c2f69029dd64eeb34f6"
 dependencies = [
  "async-fs-io",
  "tokio",
