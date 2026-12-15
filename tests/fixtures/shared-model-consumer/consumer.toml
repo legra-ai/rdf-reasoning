@@ -8,6 +8,6 @@ publish = false
 rdf-reasoning = { path = "__REASONING_ROOT__" }
 rdf-structural-model = "0.7.30"
 iri-rfc3987 = "0.3.21"
-datalog-structural-model = "3.2.40"
+datalog-structural-model = "3.2.41"
 [lib]
 path = "consumer.rs"
