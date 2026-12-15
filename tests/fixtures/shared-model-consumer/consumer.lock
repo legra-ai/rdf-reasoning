@@ -299,7 +299,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rdf-reasoning"
-version = "2.23.2"
+version = "2.23.3"
 dependencies = [
  "datalog-structural-model",
  "iri-rfc3987",
@@ -609,9 +609,9 @@ dependencies = [
 
 [[package]]
 name = "xsd-datatypes"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ce379b4b4e9b6068c17a190d016b369b7f1e4c0be2a071de81b4fd01b42d12f"
+checksum = "4884eb24b5e9bdc5011ed3b6a29a041b0734546d3ac5b0b4f2a9fb4d04936b1e"
 dependencies = [
  "num-bigint",
  "rhusky",

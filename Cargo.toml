@@ -15,7 +15,7 @@ build = "build.rs"
 include = ["Cargo.toml", "build.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT", "src/**/*.rs", "tests/**/*.rs", "tests/fixtures/**"]
 
 [dependencies]
-xsd-datatypes = "0.1.0-alpha.3"
+xsd-datatypes = "0.1.0-alpha.4"
 quick-xml = "0.42.0"
 iri-rfc3987 = "0.3.21"
 serde_json = { version = "1", features = ["raw_value"] }
