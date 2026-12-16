@@ -19,6 +19,7 @@ mod rdf12_literal;
 mod rdf12_occurrence;
 mod rdf12_proposition;
 mod rdf_json;
+mod rdf_numeric_conflict;
 mod rdf_xml;
 mod rule;
 
@@ -38,6 +39,7 @@ pub use preset::{Exclusion, Preset, PresetParseError};
 pub use rdf_json::{
     RDF_JSON_MAX_BYTES, RDF_JSON_MAX_DEPTH, RDF_JSON_MAX_NODES, RdfJsonError, RdfJsonValue,
 };
+pub use rdf_numeric_conflict::RdfNumericDatatypeConflictId;
 pub use rdf12_axioms::Rdf12AxiomId;
 pub use rdf12_container::{InvalidRdf12ContainerProperty, Rdf12ContainerProperty};
 pub use rdf12_datatype::{Rdf12Datatype, Rdf12LexicalError, UnsupportedRdf12Datatype};
@@ -45,14 +47,15 @@ pub use rdf12_datatype_conflict::Rdf12DatatypeConflictId;
 pub use rdf12_existential::Rdf12ExistentialAxiomId;
 pub use rdf12_literal::{
     RDF12_LITERAL_DATATYPE_RELATION, Rdf12LiteralRuleId, RdfNumericLiteralRuleId,
+    RdfNumericValueSpace,
 };
 pub use rdf12_occurrence::{
     RDF12_APPEARING_TERM_RELATION, RDF12_APPEARING_TRIPLE_RELATION, Rdf12OccurrenceRuleId,
 };
 pub use rdf12_proposition::Rdf12PropositionRuleId;
 pub use rule::{RuleId, TRIPLE_RELATION};
-pub use xsd_datatypes::NumericLexicalError;
 pub use xsd_datatypes::{ExactNumber, ExactNumberError};
+pub use xsd_datatypes::{NumericLexicalError, XsdNumericDatatype};
 
 #[cfg(test)]
 mod rdf_json_tests;

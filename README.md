@@ -362,6 +362,16 @@ preset selects these clauses implicitly, and syntax admission alone does not
 certify metadata inspection or execution. See [the literal-typing
 decision](docs/decisions/0017-rdf12-generalized-literal-typing.md).
 
+`RdfNumericLiteralRuleId` adds opt-in `xsd:integer`, `xsd:decimal`,
+`xsd:float` and `xsd:double` clauses on top of the default map. Each id maps to
+its `xsd-datatypes` selector and supplies GrdfD1 typing, datatype class axioms
+and conflicts with the mandatory default datatypes. `RdfNumericDatatypeConflictId`
+reports one member typed by two selected datatypes with disjoint XSD value
+spaces; decimal, float and double are pairwise disjoint, while integer values
+are decimals. Floating values keep distinct signed zeros, one NaN per space and
+signed infinities. See [the selected numeric clause
+decision](docs/decisions/0036-selected-numeric-literal-clauses.md).
+
 `Rdf12OccurrenceRuleId` supplies the RDF 1.2 occurrence-based `rdfD2` and `rdfs4`
 definitions independently of the restricted presets. The trusted auxiliary
 `RDF12_APPEARING_TRIPLE_RELATION(s, p, o)` includes selected source triples and

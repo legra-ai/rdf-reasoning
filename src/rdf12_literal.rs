@@ -1,6 +1,7 @@
 //! GrdfD1 over explicit, validated literal-metadata premises.
 use crate::{Rdf12Datatype, TRIPLE_RELATION, rule::Pattern};
 use datalog_structural_model::{Atom, ConstantSymbol, Literal, PredicateSymbol, Rule, Term};
+use xsd_datatypes::XsdNumericDatatype;
 
 /// Auxiliary metadata relation `(exact_literal_key, declared_datatype_iri)`.
 ///
@@ -63,11 +64,13 @@ impl Rdf12LiteralRuleId {
     }
 }
 
-/// Opt-in generalized literal typing for the supported exact numeric datatypes.
+/// Opt-in generalized literal typing for the selectable XSD numeric datatypes.
 ///
 /// Supply a premise only after checking the declared datatype's lexical mapping.
 /// The premise uses RDF term identity. Use the separate literal-value relation
-/// for substitutions based on a checked shared numeric value.
+/// for substitutions based on a checked shared numeric value. Float and double
+/// values follow `xsd-datatypes`: signed zeros are distinct, each floating space
+/// has one NaN and out-of-range lexical forms map to the signed infinities.
 #[derive(
     Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize,
 )]
@@ -77,16 +80,61 @@ pub enum RdfNumericLiteralRuleId {
     Integer,
     /// GrdfD1 for explicitly recognized `xsd:decimal`.
     Decimal,
+    /// GrdfD1 for explicitly recognized binary32 `xsd:float`.
+    Float,
+    /// GrdfD1 for explicitly recognized binary64 `xsd:double`.
+    Double,
 }
 
 impl RdfNumericLiteralRuleId {
+    /// Every selectable numeric clause, in canonical order.
+    pub const ALL: [Self; 4] = [Self::Integer, Self::Decimal, Self::Float, Self::Double];
+
+    /// The shared XSD numeric datatype supplying lexical mapping and value identity.
+    #[must_use]
+    pub const fn xsd_datatype(self) -> XsdNumericDatatype {
+        match self {
+            Self::Integer => XsdNumericDatatype::Integer,
+            Self::Decimal => XsdNumericDatatype::Decimal,
+            Self::Float => XsdNumericDatatype::Float,
+            Self::Double => XsdNumericDatatype::Double,
+        }
+    }
+
+    /// Select a clause by its shared XSD datatype; other numeric types have none.
+    #[must_use]
+    pub fn from_xsd_datatype(datatype: XsdNumericDatatype) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|id| id.xsd_datatype() == datatype)
+    }
+
+    /// Select a clause by its exact, case-sensitive datatype IRI.
+    #[must_use]
+    pub fn from_datatype_iri(iri: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|id| id.datatype_iri() == iri)
+    }
+
     /// The selected XML Schema datatype.
     #[must_use]
     pub const fn datatype_iri(self) -> &'static str {
+        self.xsd_datatype().iri()
+    }
+
+    /// The primitive XSD value space containing every value of this datatype.
+    #[must_use]
+    pub const fn value_space(self) -> RdfNumericValueSpace {
         match self {
-            Self::Integer => "http://www.w3.org/2001/XMLSchema#integer",
-            Self::Decimal => "http://www.w3.org/2001/XMLSchema#decimal",
+            Self::Integer | Self::Decimal => RdfNumericValueSpace::Decimal,
+            Self::Float => RdfNumericValueSpace::Float,
+            Self::Double => RdfNumericValueSpace::Double,
         }
+    }
+
+    /// Whether no value belongs to both datatypes (distinct primitive value spaces).
+    #[must_use]
+    pub fn is_disjoint_from(self, other: Self) -> bool {
+        self.value_space() != other.value_space()
     }
 
     /// Construct GrdfD1 over validated metadata for the selected datatype.
@@ -133,6 +181,24 @@ impl RdfNumericLiteralRuleId {
             relation,
         )
     }
+}
+
+/// Primitive XSD 1.1 numeric value spaces; distinct spaces share no value.
+///
+/// Integer values are decimal values. Float and double are separate IEEE spaces,
+/// disjoint from decimal and from each other, so `"1"^^xsd:float` never equals
+/// `"1"^^xsd:double` or `"1"^^xsd:decimal`.
+#[derive(
+    Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum RdfNumericValueSpace {
+    /// The exact decimal space, including every integer.
+    Decimal,
+    /// The binary32 floating space.
+    Float,
+    /// The binary64 floating space.
+    Double,
 }
 
 fn literal_typing_definition(datatype_iri: &str) -> Rule {
