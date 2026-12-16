@@ -100,9 +100,9 @@ dependencies = [
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.42"
+version = "3.2.43"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cacb8684a90795d8dc1a8300ceaba6e2ef3220b002b8b9f7620f0f940bc643f2"
+checksum = "9c948d02c5d45fb7e74e27d7ba24ef079d8472d189ca2446951cd404baaf3a37"
 dependencies = [
  "blake3",
  "rhusky",
@@ -179,9 +179,9 @@ dependencies = [
 
 [[package]]
 name = "iri-rfc3987"
-version = "0.3.21"
+version = "0.3.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cba65ac4ca002983c5c75db9705ead8a4c7baa040eb7c98f486e2ef94307f35c"
+checksum = "d5e0ad2aad35112b5af40474f488858a1763218bb3dc54d17ebb850843a8b117"
 dependencies = [
  "borrow-or-share",
  "ref-cast",
@@ -299,7 +299,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rdf-reasoning"
-version = "2.23.4"
+version = "2.23.7"
 dependencies = [
  "datalog-structural-model",
  "iri-rfc3987",
@@ -355,9 +355,9 @@ dependencies = [
 
 [[package]]
 name = "rhusky"
-version = "2.0.20"
+version = "2.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d31c3cda36b0197edc008a15a245b140d0d96300e273c2f69029dd64eeb34f6"
+checksum = "947a27b5865a255f2eda5b24f03acf9d8876280237104c572bd931db12e1bfa5"
 dependencies = [
  "async-fs-io",
  "tokio",
@@ -609,9 +609,9 @@ dependencies = [
 
 [[package]]
 name = "xsd-datatypes"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4884eb24b5e9bdc5011ed3b6a29a041b0734546d3ac5b0b4f2a9fb4d04936b1e"
+checksum = "5dd6510057b07580a6f8bc9fdd5051f046649611888e92d7b0a53800cc5d10ed"
 dependencies = [
  "num-bigint",
  "rhusky",

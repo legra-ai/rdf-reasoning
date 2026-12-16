@@ -37,5 +37,5 @@ The public API and shipped regression tests must prove that the re-exported
 values are the same Rust types as the foundation's values and that shared
 validation preserves lexical admission, serialization and resource distinctions.
 RDF map and OWL numeric controls must continue to exercise their independent
-policies. The dependency is an exact registry version; packaging tests resolve
+policies. The dependency uses a compatible registry requirement and a reproducible lockfile; packaging tests resolve
 and execute the same published foundation without local path or Git patches.
