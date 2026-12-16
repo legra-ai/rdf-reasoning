@@ -1,6 +1,6 @@
 [package]
 name = "rdf-reasoning"
-version = "2.23.10"
+version = "2.23.12"
 description = "Portable RDF reasoning rules and explicit entailment preset contracts"
 authors = ["Jacobus Geluk <jacobus.geluk@dataroad.com>"]
 edition = "2024"
@@ -19,7 +19,7 @@ xsd-datatypes = "0.1.0-alpha.5"
 quick-xml = "0.42.0"
 iri-rfc3987 = "0.3.22"
 serde_json = { version = "1", features = ["raw_value"] }
-datalog-structural-model = "3.2.44"
+datalog-structural-model = "3.2.45"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
