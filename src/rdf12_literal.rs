@@ -104,6 +104,24 @@ impl RdfNumericLiteralRuleId {
         ]
     }
 
+    /// Compile the selected datatype declarations into checked ground facts.
+    #[must_use]
+    pub fn class_definitions(self) -> [Rule; 2] {
+        self.class_declarations()
+            .map(|[subject, predicate, object]| {
+                let head = Atom {
+                    predicate: PredicateSymbol::new(TRIPLE_RELATION),
+                    terms: vec![
+                        Term::Constant(ConstantSymbol::new(subject)),
+                        Pattern::term(predicate),
+                        Pattern::term(object),
+                    ],
+                };
+                Rule::try_new(head, Vec::new())
+                    .expect("numeric datatype declarations must be checked safe Datalog facts")
+            })
+    }
+
     /// Report membership in both the selected numeric and mandatory datatype.
     ///
     /// The caller supplies a dedicated unary diagnostic relation for this pair.
