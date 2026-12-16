@@ -2,7 +2,10 @@
 mod canonical;
 pub(crate) mod lexical;
 mod parser;
-pub use canonical::{RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCanonicalError};
+pub use canonical::{
+    RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCanonicalError,
+    canonicalize_xml10_fragment_with_namespace_context,
+};
 #[cfg(test)]
 mod canonical_tests;
 #[cfg(test)]

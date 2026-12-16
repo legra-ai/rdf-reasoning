@@ -58,6 +58,14 @@ impl Parser {
         Self::parse_version(input, XmlVersion::Xml11)
     }
     pub fn parse_version(input: &str, version: XmlVersion) -> Result<Parsed, Error> {
+        Self::parse_with_context(input, version, &[])
+    }
+
+    pub(super) fn parse_with_context(
+        input: &str,
+        version: XmlVersion,
+        context: &[(&str, &str)],
+    ) -> Result<Parsed, Error> {
         let normalized = Lexical::normalize_lines(input, version);
         // A synthetic unnamespaced root admits content sequences and prevents
         // the tokenizer treating leading U+FEFF content as an encoding BOM.
@@ -78,6 +86,17 @@ impl Parser {
             .into_iter()
             .collect(),
         };
+        for &(prefix, uri) in context {
+            parser.reserve()?;
+            if (!prefix.is_empty() && !Lexical::ncname(prefix))
+                || parser.prefixes.contains_key(prefix)
+            {
+                return Err(Error::InvalidLexical);
+            }
+            validate_namespace_binding(prefix, uri)?;
+            let id = parser.intern(uri);
+            parser.prefixes.insert(prefix.to_owned(), id);
+        }
         let mut first = true;
         let mut result = None;
         loop {
@@ -272,16 +291,7 @@ impl Parser {
                 name.strip_prefix("xmlns:")
             };
             if let Some(binding) = binding {
-                if binding == "xmlns"
-                    || (binding == "xml" && value != XML)
-                    || (binding != "xml" && value == XML)
-                    || value == XMLNS
-                    || (!binding.is_empty() && value.is_empty())
-                    || !value.is_ascii()
-                    || IriRef::parse(value.as_str()).is_err()
-                {
-                    return Err(Error::InvalidLexical);
-                }
+                validate_namespace_binding(binding, value)?;
                 let namespace = self.intern(value);
                 let previous = self.prefixes.insert(binding.to_owned(), namespace);
                 bindings.push((binding.to_owned(), previous));
@@ -316,4 +326,18 @@ impl Parser {
             bindings,
         })
     }
+}
+
+fn validate_namespace_binding(prefix: &str, uri: &str) -> Result<(), Error> {
+    if prefix == "xmlns"
+        || (prefix == "xml" && uri != XML)
+        || (prefix != "xml" && uri == XML)
+        || uri == XMLNS
+        || (!prefix.is_empty() && uri.is_empty())
+        || !uri.is_ascii()
+        || IriRef::parse(uri).is_err()
+    {
+        return Err(Error::InvalidLexical);
+    }
+    Ok(())
 }

@@ -1,6 +1,9 @@
 //! Exclusive canonical bytes are an operation result, not DOM value identity.
 mod writer;
-use super::{RDF_XML_LITERAL_MAX_BYTES, RdfXmlLiteralError, lexical::XmlVersion, parser::Parser};
+use super::{
+    RDF_XML_LITERAL_MAX_BYTES, RDF_XML_LITERAL_MAX_NODES, RdfXmlLiteralError, lexical::XmlVersion,
+    parser::Parser,
+};
 use iri_rfc3987::Iri;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::{
@@ -15,7 +18,7 @@ pub const RDF_XML_CANONICAL_MAX_BYTES: usize = 8_388_608;
 /// Invalid XML 1.0 or incomplete canonicalization, never partial successful output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RdfXmlCanonicalError {
-    /// Input is not self-contained XML 1.0 Fifth Edition content.
+    /// Fragment or namespace context is invalid for XML 1.0 Fifth Edition.
     InvalidXml10,
     /// Original input exceeds the shared XML input byte cap.
     InputTooLarge,
@@ -79,18 +82,7 @@ impl Rdf11XmlCanonicalForm {
     /// Returns XML admission, resource or relative-namespace refusal errors.
     /// Failure never returns a partial form or proves datatype ill-typedness.
     pub fn canonicalize(lexical: &str) -> Result<Self, RdfXmlCanonicalError> {
-        if lexical.len() > RDF_XML_LITERAL_MAX_BYTES {
-            return Err(RdfXmlCanonicalError::InputTooLarge);
-        }
-        let parsed = Parser::parse_version(lexical, XmlVersion::Xml10)?;
-        for uri in &parsed.namespaces {
-            if !uri.is_empty() && Iri::parse(uri.as_str()).is_err() {
-                return Err(RdfXmlCanonicalError::RelativeNamespace);
-            }
-        }
-        let namespaces = parsed.namespaces;
-        drop(parsed.nodes);
-        let canonical = Writer::write(lexical, &namespaces)?;
+        let canonical = canonicalize_fragment(lexical, None)?;
         Ok(Self {
             lexical: lexical.to_owned(),
             canonical,
@@ -107,6 +99,56 @@ impl Rdf11XmlCanonicalForm {
         &self.lexical
     }
 }
+/// Canonicalize an XML 1.0 fragment and render effective namespaces on each top-level element.
+///
+/// This mode uses exclusive canonical escaping and serialization with comments.
+/// It resolves inherited bindings from `context`, then applies any declarations
+/// made on each child before rendering its in-scope namespace bindings. Descendant
+/// elements use the ordinary exclusive rules. A prefix is case-sensitive and
+/// must appear at most once in `context`. Use an empty prefix for the default
+/// namespace. An empty default URI means there is no default namespace.
+/// The implicit `xml` binding is never rendered.
+///
+/// Context pairs contain decoded namespace names and URIs. Their UTF-8 bytes
+/// and binding count count toward the shared XML input and node limits. The
+/// fragment's synthetic parent is excluded from output.
+///
+/// # Errors
+/// Returns an error for malformed fragments, invalid or duplicate namespace
+/// bindings, relative namespace URIs, or exceeded resource limits. Failure
+/// returns no partial bytes.
+pub fn canonicalize_xml10_fragment_with_namespace_context(
+    input: &str,
+    context: &[(&str, &str)],
+) -> Result<String, RdfXmlCanonicalError> {
+    canonicalize_fragment(input, Some(context))
+}
+
+fn canonicalize_fragment(
+    input: &str,
+    context: Option<&[(&str, &str)]>,
+) -> Result<String, RdfXmlCanonicalError> {
+    let inherited = context.unwrap_or_default();
+    if inherited.len() > RDF_XML_LITERAL_MAX_NODES {
+        return Err(RdfXmlCanonicalError::TooManyNodes);
+    }
+    let bytes = inherited.iter().fold(input.len(), |bytes, (prefix, uri)| {
+        bytes.saturating_add(prefix.len()).saturating_add(uri.len())
+    });
+    if bytes > RDF_XML_LITERAL_MAX_BYTES {
+        return Err(RdfXmlCanonicalError::InputTooLarge);
+    }
+    let parsed = Parser::parse_with_context(input, XmlVersion::Xml10, inherited)?;
+    for uri in &parsed.namespaces {
+        if !uri.is_empty() && Iri::parse(uri.as_str()).is_err() {
+            return Err(RdfXmlCanonicalError::RelativeNamespace);
+        }
+    }
+    let namespaces = parsed.namespaces;
+    drop(parsed.nodes);
+    Writer::write(input, &namespaces, context)
+}
+
 impl PartialEq for Rdf11XmlCanonicalForm {
     fn eq(&self, other: &Self) -> bool {
         self.canonical == other.canonical

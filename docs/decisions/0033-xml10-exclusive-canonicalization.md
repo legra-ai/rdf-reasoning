@@ -9,3 +9,13 @@ A namespace-neutral synthetic element embeds the content sequence. Its node is e
 Canonical bytes are distinct from DOM identity. Output can remove unused namespace declarations and CDATA boundaries, while qualified attribute prefixes can produce different bytes for DOM-equal attributes. No conversion promises an identical DOM roundtrip or uses canonical bytes as an XMLLiteral value key.
 
 Input limits are 1,048,576 UTF-8 bytes, 64 child edges and 65,536 nodes plus attributes. Output is capped at 8,388,608 UTF-8 bytes. Prefix bindings, per-tag attributes and frame undo records are bounded by input/depth limits. Errors return no partial form. Checked JSON/Postcard transport carries original lexical input and recomputes output; externally supplied cached bytes cannot enter. Equality/hash of this operation result compare output bytes only, without defining RDF datatype value equality.
+
+The separate `canonicalize_xml10_fragment_with_namespace_context` operation
+supports the XML namespace portability rule in [RDFa Core 1.1 §7.5 step 11](https://www.w3.org/TR/rdfa-core/#s_sequence).
+It accepts decoded, case-sensitive inherited bindings and renders active
+namespaces on every top-level element after applying that child's declarations.
+Descendants use ordinary exclusive rendering. No inherited XML attributes
+are imported. The same parser validates the fragment and the supplied
+namespace bindings, and context names and URIs count toward the byte limit.
+Each inherited binding counts as one node-limit unit. The result is a string
+rather than the checked exclusive canonical value described above.
