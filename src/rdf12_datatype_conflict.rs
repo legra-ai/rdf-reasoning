@@ -77,25 +77,31 @@ impl Rdf12DatatypeConflictId {
     /// premises never establish nonmembership. This performs no lexical mapping.
     #[must_use]
     pub fn definition(self) -> Rule {
-        // bounded: one projected term and two fixed three-term premises.
-        let head = Atom {
-            predicate: PredicateSymbol::new(self.witness_relation()),
-            terms: vec![Pattern::term("?member")],
-        };
-        let body = self
-            .datatypes()
-            .into_iter()
-            .map(|datatype| {
-                Literal::Positive(Atom {
-                    predicate: PredicateSymbol::new(TRIPLE_RELATION),
-                    terms: vec![
-                        Pattern::term("?member"),
-                        Pattern::term("rdf:type"),
-                        Term::Constant(ConstantSymbol::new(datatype.iri())),
-                    ],
-                })
-            })
-            .collect();
-        Rule::try_new(head, body).expect("default datatype conflicts must be checked safe Datalog")
+        datatype_conflict_definition(
+            self.datatypes().map(Rdf12Datatype::iri),
+            self.witness_relation(),
+        )
     }
+}
+
+pub(crate) fn datatype_conflict_definition(datatypes: [&str; 2], relation: &str) -> Rule {
+    // bounded: one projected term and two fixed three-term premises.
+    let head = Atom {
+        predicate: PredicateSymbol::new(relation),
+        terms: vec![Pattern::term("?member")],
+    };
+    let body = datatypes
+        .into_iter()
+        .map(|datatype| {
+            Literal::Positive(Atom {
+                predicate: PredicateSymbol::new(TRIPLE_RELATION),
+                terms: vec![
+                    Pattern::term("?member"),
+                    Pattern::term("rdf:type"),
+                    Term::Constant(ConstantSymbol::new(datatype)),
+                ],
+            })
+        })
+        .collect();
+    Rule::try_new(head, body).expect("datatype conflicts must be checked safe Datalog")
 }

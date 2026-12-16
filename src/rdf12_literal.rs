@@ -94,6 +94,27 @@ impl RdfNumericLiteralRuleId {
     pub fn definition(self) -> Rule {
         literal_typing_definition(self.datatype_iri())
     }
+
+    /// RDFS declarations for the selected datatype class.
+    #[must_use]
+    pub const fn class_declarations(self) -> [[&'static str; 3]; 2] {
+        [
+            [self.datatype_iri(), "rdf:type", "rdfs:Datatype"],
+            [self.datatype_iri(), "rdfs:subClassOf", "rdfs:Literal"],
+        ]
+    }
+
+    /// Report membership in both the selected numeric and mandatory datatype.
+    ///
+    /// The caller supplies a dedicated unary diagnostic relation for this pair.
+    /// Evaluate over the source closure and retain both premises as evidence.
+    #[must_use]
+    pub fn conflict_definition(self, other: Rdf12Datatype, relation: &str) -> Rule {
+        crate::rdf12_datatype_conflict::datatype_conflict_definition(
+            [self.datatype_iri(), other.iri()],
+            relation,
+        )
+    }
 }
 
 fn literal_typing_definition(datatype_iri: &str) -> Rule {
