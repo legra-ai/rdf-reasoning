@@ -188,3 +188,94 @@ fn canonical_namespace_cases_match_independently_checked_outputs() {
         assert_eq!(Canonical::canonicalize(input).unwrap().as_str(), expected);
     }
 }
+
+#[test]
+fn inherited_namespaces_render_at_each_apex_after_local_rebindings() {
+    let input = concat!(
+        "start<![CDATA[<&]]>",
+        r#"<plain Q:z="1" value="Q:T"/>"#,
+        r#"<Q:child xmlns:Q="urn:rebound" xmlns:extra="urn:extra" value="Q:T"><nested xmlns=""/></Q:child>"#,
+        r#"<Q:last/>"#,
+        "<!--last--><?end clean?>",
+    );
+    let context = [
+        ("unused", "urn:unused"),
+        ("Q", "urn:outer"),
+        ("", "urn:default"),
+    ];
+    let result =
+        crate::canonicalize_xml10_fragment_with_namespace_context(input, &context).unwrap();
+    assert_eq!(
+        result,
+        concat!(
+            "start&lt;&amp;",
+            r#"<plain xmlns="urn:default" xmlns:Q="urn:outer" xmlns:unused="urn:unused" value="Q:T" Q:z="1"></plain>"#,
+            r#"<Q:child xmlns="urn:default" xmlns:Q="urn:rebound" xmlns:extra="urn:extra" xmlns:unused="urn:unused" value="Q:T"><nested xmlns=""></nested></Q:child>"#,
+            r#"<Q:last xmlns="urn:default" xmlns:Q="urn:outer" xmlns:unused="urn:unused"></Q:last>"#,
+            "<!--last--><?end clean?>",
+        )
+    );
+
+    // Ordinary exclusive mode remains empty-list and requires self-contained input.
+    assert!(Canonical::canonicalize(input).is_err());
+    assert_eq!(
+        Canonical::canonicalize(r#"<x xmlns:Q="urn:outer" value="Q:T"/>"#)
+            .unwrap()
+            .as_str(),
+        r#"<x value="Q:T"></x>"#,
+    );
+}
+
+#[test]
+fn namespace_context_is_validated_and_counts_against_limits() {
+    use crate::canonicalize_xml10_fragment_with_namespace_context as canonicalize;
+    assert_eq!(
+        canonicalize("<q:x/>", &[("Q", "urn:q")]),
+        Err(Error::InvalidXml10)
+    );
+    for context in [
+        &[("Q", "urn:q"), ("Q", "urn:other")][..],
+        &[("bad:prefix", "urn:test")],
+        &[("xml", "urn:test")],
+        &[("p", "http://www.w3.org/XML/1998/namespace")],
+        &[("xmlns", "urn:test")],
+        &[("p", "")],
+    ] {
+        assert_eq!(canonicalize("<x/>", context), Err(Error::InvalidXml10));
+    }
+    assert_eq!(
+        canonicalize("<x/>", &[("p", "relative")]),
+        Err(Error::RelativeNamespace)
+    );
+    assert_eq!(
+        canonicalize(r#"<x xmlns=""/>"#, &[("", "urn:inherited")]).unwrap(),
+        "<x></x>"
+    );
+    assert_eq!(
+        canonicalize(
+            "<x xml:lang='en'/>",
+            &[("xml", "http://www.w3.org/XML/1998/namespace")]
+        )
+        .unwrap(),
+        "<x xml:lang=\"en\"></x>"
+    );
+
+    let byte_bound = super::RDF_XML_LITERAL_MAX_BYTES;
+    let uri = format!("urn:{}", "x".repeat(byte_bound));
+    assert_eq!(
+        canonicalize("<x/>", &[("p", &uri)]),
+        Err(Error::InputTooLarge)
+    );
+    let contexts = vec![("p", "urn:test"); super::RDF_XML_LITERAL_MAX_NODES + 1];
+    assert_eq!(canonicalize("<x/>", &contexts), Err(Error::TooManyNodes));
+}
+
+#[test]
+fn inherited_namespace_output_expansion_is_bounded() {
+    let uri = format!("urn:{}", "a".repeat(65_536));
+    let fragment = "<x/>".repeat(128);
+    assert_eq!(
+        crate::canonicalize_xml10_fragment_with_namespace_context(&fragment, &[("p", &uri)]),
+        Err(Error::OutputTooLarge),
+    );
+}

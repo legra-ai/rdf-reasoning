@@ -811,6 +811,13 @@ Input uses the XML byte, depth and node limits; output has a separate
 canonicalization error, even when XML admission succeeds. No partial output is
 returned on failure. See [ADR 0033](https://github.com/legra-ai/rdf-reasoning/blob/main/docs/decisions/0033-xml10-exclusive-canonicalization.md).
 
+`canonicalize_xml10_fragment_with_namespace_context` is a separate operation
+for consumers such as RDFa. It accepts inherited XML namespace bindings as
+decoded prefix and URI pairs and emits every effective binding on each
+top-level element after applying its own declarations. Context bindings count
+towards the canonicalization input byte and node limits. The existing
+`Rdf11XmlCanonicalForm` API continues to use an empty inclusive prefix list.
+
 ## XSD boolean value interpretation
 
 `XsdBooleanValue` maps `true` and `1` to true, and `false` and `0` to false.

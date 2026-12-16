@@ -32,7 +32,11 @@ pub(super) struct Writer<'a> {
     output: String,
 }
 impl<'a> Writer<'a> {
-    pub(super) fn write(input: &str, namespaces: &'a [String]) -> Result<String, Error> {
+    pub(super) fn write(
+        input: &str,
+        namespaces: &'a [String],
+        context: Option<&[(&str, &str)]>,
+    ) -> Result<String, Error> {
         let normalized = Lexical::normalize_lines(input, XmlVersion::Xml10);
         // bounded: one capped input plus a constant namespace-neutral wrapper.
         let wrapped = format!("<{ROOT}>{normalized}</{ROOT}>");
@@ -43,6 +47,11 @@ impl<'a> Writer<'a> {
             rendered: BTreeMap::new(),
             output: String::new(),
         };
+        for &(prefix, uri) in context.unwrap_or_default() {
+            writer
+                .bindings
+                .insert(prefix.to_owned(), writer.namespace(uri));
+        }
         // bounded: input already passed the shared depth limit.
         let mut frames = Vec::new();
         let mut first = true;
@@ -52,9 +61,12 @@ impl<'a> Writer<'a> {
                     let _ = tag;
                     first = false;
                 }
-                Event::Start(tag) => frames.push(writer.start(&tag)?),
+                Event::Start(tag) => {
+                    let apex = context.is_some() && frames.is_empty();
+                    frames.push(writer.start(&tag, apex)?);
+                }
                 Event::Empty(tag) => {
-                    let frame = writer.start(&tag)?;
+                    let frame = writer.start(&tag, context.is_some() && frames.is_empty())?;
                     writer.end(frame)?;
                 }
                 Event::End(_) => {
@@ -111,7 +123,7 @@ impl<'a> Writer<'a> {
                 self.namespace("")
             })
     }
-    fn start(&mut self, tag: &BytesStart<'_>) -> Result<Frame, Error> {
+    fn start(&mut self, tag: &BytesStart<'_>, preserve_bindings: bool) -> Result<Frame, Error> {
         let name = tag.name();
         let (prefix, local) = Lexical::qname(name.as_ref())?;
         // bounded: one validated byte-capped tag, including decoded attributes.
@@ -135,8 +147,13 @@ impl<'a> Writer<'a> {
                 raw_attributes.push((name.to_owned(), value));
             }
         }
-        // bounded: one desired binding per visible prefix in this capped tag.
-        let mut visible = BTreeMap::new();
+        // bounded: one desired binding per active prefix at this capped apex,
+        // or per visible prefix in an ordinary capped tag.
+        let mut visible = if preserve_bindings {
+            self.bindings.clone()
+        } else {
+            BTreeMap::new()
+        };
         visible.insert(prefix.unwrap_or("").to_owned(), self.resolve(prefix, false));
         // bounded: ordinary attributes of this capped tag only.
         let mut attributes = Vec::new();
