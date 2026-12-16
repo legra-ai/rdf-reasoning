@@ -1,4 +1,4 @@
-//! Default-map GrdfD1 over explicit, validated literal-metadata premises.
+//! GrdfD1 over explicit, validated literal-metadata premises.
 use crate::{Rdf12Datatype, TRIPLE_RELATION, rule::Pattern};
 use datalog_structural_model::{Atom, ConstantSymbol, Literal, PredicateSymbol, Rule, Term};
 
@@ -59,18 +59,55 @@ impl Rdf12LiteralRuleId {
     /// that phase, certify consistency or introduce an existential witness.
     #[must_use]
     pub fn definition(self) -> Rule {
-        let literal = Pattern::term("?literal");
-        let datatype = Term::Constant(ConstantSymbol::new(self.datatype().iri()));
-        // bounded: three head terms and two terms in one fixed metadata premise.
-        let head = Atom {
-            predicate: PredicateSymbol::new(TRIPLE_RELATION),
-            terms: vec![literal.clone(), Pattern::term("rdf:type"), datatype.clone()],
-        };
-        let metadata = Atom {
-            predicate: PredicateSymbol::new(RDF12_LITERAL_DATATYPE_RELATION),
-            terms: vec![literal, datatype],
-        };
-        Rule::try_new(head, vec![Literal::Positive(metadata)])
-            .expect("default-map GrdfD1 definitions must be checked safe Datalog")
+        literal_typing_definition(self.datatype().iri())
     }
+}
+
+/// Opt-in generalized literal typing for the supported exact numeric datatypes.
+///
+/// Supply a premise only after checking the declared datatype's lexical mapping.
+/// The premise uses RDF term identity. Use the separate literal-value relation
+/// for substitutions based on a checked shared numeric value.
+#[derive(
+    Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum RdfNumericLiteralRuleId {
+    /// GrdfD1 for explicitly recognized `xsd:integer`.
+    Integer,
+    /// GrdfD1 for explicitly recognized `xsd:decimal`.
+    Decimal,
+}
+
+impl RdfNumericLiteralRuleId {
+    /// The selected XML Schema datatype.
+    #[must_use]
+    pub const fn datatype_iri(self) -> &'static str {
+        match self {
+            Self::Integer => "http://www.w3.org/2001/XMLSchema#integer",
+            Self::Decimal => "http://www.w3.org/2001/XMLSchema#decimal",
+        }
+    }
+
+    /// Construct GrdfD1 over validated metadata for the selected datatype.
+    #[must_use]
+    pub fn definition(self) -> Rule {
+        literal_typing_definition(self.datatype_iri())
+    }
+}
+
+fn literal_typing_definition(datatype_iri: &str) -> Rule {
+    let literal = Pattern::term("?literal");
+    let datatype = Term::Constant(ConstantSymbol::new(datatype_iri));
+    // bounded: three head terms and two terms in one fixed metadata premise.
+    let head = Atom {
+        predicate: PredicateSymbol::new(TRIPLE_RELATION),
+        terms: vec![literal.clone(), Pattern::term("rdf:type"), datatype.clone()],
+    };
+    let metadata = Atom {
+        predicate: PredicateSymbol::new(RDF12_LITERAL_DATATYPE_RELATION),
+        terms: vec![literal, datatype],
+    };
+    Rule::try_new(head, vec![Literal::Positive(metadata)])
+        .expect("GrdfD1 definitions must be checked safe Datalog")
 }
