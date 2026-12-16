@@ -52,3 +52,30 @@ fn numeric_conflicts_require_both_types_on_the_same_member() {
     assert_eq!(rule.class_declarations()[0][2], "rdfs:Datatype");
     assert_eq!(rule.class_declarations()[1][2], "rdfs:Literal");
 }
+
+#[test]
+fn selected_numeric_declarations_are_ground_axioms() {
+    for kind in [
+        RdfNumericLiteralRuleId::Integer,
+        RdfNumericLiteralRuleId::Decimal,
+    ] {
+        let rules = kind.class_definitions();
+        let result = closure(&rules, &[]);
+        assert_eq!(result.len(), 2);
+        for (predicate, object) in [
+            (
+                "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+                "http://www.w3.org/2000/01/rdf-schema#Datatype",
+            ),
+            (
+                "http://www.w3.org/2000/01/rdf-schema#subClassOf",
+                "http://www.w3.org/2000/01/rdf-schema#Literal",
+            ),
+        ] {
+            assert!(result.contains(&Fact::new(
+                TRIPLE_RELATION,
+                &[kind.datatype_iri(), predicate, object]
+            )));
+        }
+    }
+}
