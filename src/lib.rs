@@ -43,7 +43,9 @@ pub use rdf12_container::{InvalidRdf12ContainerProperty, Rdf12ContainerProperty}
 pub use rdf12_datatype::{Rdf12Datatype, Rdf12LexicalError, UnsupportedRdf12Datatype};
 pub use rdf12_datatype_conflict::Rdf12DatatypeConflictId;
 pub use rdf12_existential::Rdf12ExistentialAxiomId;
-pub use rdf12_literal::{RDF12_LITERAL_DATATYPE_RELATION, Rdf12LiteralRuleId};
+pub use rdf12_literal::{
+    RDF12_LITERAL_DATATYPE_RELATION, Rdf12LiteralRuleId, RdfNumericLiteralRuleId,
+};
 pub use rdf12_occurrence::{
     RDF12_APPEARING_TERM_RELATION, RDF12_APPEARING_TRIPLE_RELATION, Rdf12OccurrenceRuleId,
 };
