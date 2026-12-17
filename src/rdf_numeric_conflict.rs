@@ -2,10 +2,11 @@
 use crate::RdfNumericLiteralRuleId;
 use datalog_structural_model::Rule;
 
-/// The five unordered selected numeric pairs whose XSD value spaces are disjoint.
+/// The seven unordered selected numeric pairs whose XSD value spaces are disjoint.
 ///
 /// Float, double and decimal are distinct primitive XSD 1.1 value spaces; integer
-/// values are decimal values, so integer/decimal is never a conflict. A member
+/// values are decimal values, so integer/decimal is never a conflict; `xsd:int`
+/// values are integers, so int/integer and int/decimal are never conflicts either. A member
 /// typed by both datatypes of one pair makes the selected source inconsistent.
 /// These are implementation diagnostic IDs, not named W3C entailment rules.
 /// Evaluate them with the same source-closure, evidence and asynchronous-access
@@ -26,16 +27,22 @@ pub enum RdfNumericDatatypeConflictId {
     DecimalDouble,
     /// Float and double value spaces are disjoint.
     FloatDouble,
+    /// Int values are decimal values, never binary32 floats.
+    IntFloat,
+    /// Int values are decimal values, never binary64 doubles.
+    IntDouble,
 }
 
 impl RdfNumericDatatypeConflictId {
-    /// All five canonical unordered disjoint pairs.
-    pub const ALL: [Self; 5] = [
+    /// All seven canonical unordered disjoint pairs.
+    pub const ALL: [Self; 7] = [
         Self::IntegerFloat,
         Self::IntegerDouble,
         Self::DecimalFloat,
         Self::DecimalDouble,
         Self::FloatDouble,
+        Self::IntFloat,
+        Self::IntDouble,
     ];
 
     /// The canonical pair for two selected datatypes, if their spaces are disjoint.
@@ -56,19 +63,23 @@ impl RdfNumericDatatypeConflictId {
             Self::DecimalFloat => "decimal-float",
             Self::DecimalDouble => "decimal-double",
             Self::FloatDouble => "float-double",
+            Self::IntFloat => "int-float",
+            Self::IntDouble => "int-double",
         }
     }
 
     /// The two selected datatypes in canonical order.
     #[must_use]
     pub const fn datatypes(self) -> [RdfNumericLiteralRuleId; 2] {
-        use RdfNumericLiteralRuleId::{Decimal, Double, Float, Integer};
+        use RdfNumericLiteralRuleId::{Decimal, Double, Float, Int, Integer};
         match self {
             Self::IntegerFloat => [Integer, Float],
             Self::IntegerDouble => [Integer, Double],
             Self::DecimalFloat => [Decimal, Float],
             Self::DecimalDouble => [Decimal, Double],
             Self::FloatDouble => [Float, Double],
+            Self::IntFloat => [Int, Float],
+            Self::IntDouble => [Int, Double],
         }
     }
 
@@ -81,6 +92,8 @@ impl RdfNumericDatatypeConflictId {
             Self::DecimalFloat => "urn:rdf-reasoning:numeric-violation:decimal-float",
             Self::DecimalDouble => "urn:rdf-reasoning:numeric-violation:decimal-double",
             Self::FloatDouble => "urn:rdf-reasoning:numeric-violation:float-double",
+            Self::IntFloat => "urn:rdf-reasoning:numeric-violation:int-float",
+            Self::IntDouble => "urn:rdf-reasoning:numeric-violation:int-double",
         }
     }
 

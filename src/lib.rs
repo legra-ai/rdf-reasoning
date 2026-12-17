@@ -21,6 +21,7 @@ mod rdf12_proposition;
 mod rdf_json;
 mod rdf_numeric_conflict;
 mod rdf_xml;
+mod rdf_xml_literal_rule;
 mod rule;
 
 pub use list::{ListRuleId, RDF_LIST_MEMBER_RELATION};
@@ -40,6 +41,7 @@ pub use rdf_json::{
     RDF_JSON_MAX_BYTES, RDF_JSON_MAX_DEPTH, RDF_JSON_MAX_NODES, RdfJsonError, RdfJsonValue,
 };
 pub use rdf_numeric_conflict::RdfNumericDatatypeConflictId;
+pub use rdf_xml_literal_rule::RdfXmlLiteralRuleId;
 pub use rdf12_axioms::Rdf12AxiomId;
 pub use rdf12_container::{InvalidRdf12ContainerProperty, Rdf12ContainerProperty};
 pub use rdf12_datatype::{Rdf12Datatype, Rdf12LexicalError, UnsupportedRdf12Datatype};

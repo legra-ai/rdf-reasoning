@@ -66,6 +66,9 @@ impl Rdf12LiteralRuleId {
 
 /// Opt-in generalized literal typing for the selectable XSD numeric datatypes.
 ///
+/// `xsd:int` is derived from `xsd:integer`: its value space is a subset of the
+/// integer (and decimal) space, so equal values share one identity across them.
+///
 /// Supply a premise only after checking the declared datatype's lexical mapping.
 /// The premise uses RDF term identity. Use the separate literal-value relation
 /// for substitutions based on a checked shared numeric value. Float and double
@@ -84,11 +87,22 @@ pub enum RdfNumericLiteralRuleId {
     Float,
     /// GrdfD1 for explicitly recognized binary64 `xsd:double`.
     Double,
+    /// GrdfD1 for explicitly recognized `xsd:int`, derived from `xsd:integer`.
+    ///
+    /// Its values are the integers from -2147483648 through 2147483647; they are
+    /// the same decimal-space values that `xsd:integer` and `xsd:decimal` denote.
+    Int,
 }
 
 impl RdfNumericLiteralRuleId {
     /// Every selectable numeric clause, in canonical order.
-    pub const ALL: [Self; 4] = [Self::Integer, Self::Decimal, Self::Float, Self::Double];
+    pub const ALL: [Self; 5] = [
+        Self::Integer,
+        Self::Decimal,
+        Self::Float,
+        Self::Double,
+        Self::Int,
+    ];
 
     /// The shared XSD numeric datatype supplying lexical mapping and value identity.
     #[must_use]
@@ -98,6 +112,7 @@ impl RdfNumericLiteralRuleId {
             Self::Decimal => XsdNumericDatatype::Decimal,
             Self::Float => XsdNumericDatatype::Float,
             Self::Double => XsdNumericDatatype::Double,
+            Self::Int => XsdNumericDatatype::Int,
         }
     }
 
@@ -125,7 +140,7 @@ impl RdfNumericLiteralRuleId {
     #[must_use]
     pub const fn value_space(self) -> RdfNumericValueSpace {
         match self {
-            Self::Integer | Self::Decimal => RdfNumericValueSpace::Decimal,
+            Self::Integer | Self::Decimal | Self::Int => RdfNumericValueSpace::Decimal,
             Self::Float => RdfNumericValueSpace::Float,
             Self::Double => RdfNumericValueSpace::Double,
         }
@@ -146,28 +161,13 @@ impl RdfNumericLiteralRuleId {
     /// RDFS declarations for the selected datatype class.
     #[must_use]
     pub const fn class_declarations(self) -> [[&'static str; 3]; 2] {
-        [
-            [self.datatype_iri(), "rdf:type", "rdfs:Datatype"],
-            [self.datatype_iri(), "rdfs:subClassOf", "rdfs:Literal"],
-        ]
+        datatype_class_declarations(self.datatype_iri())
     }
 
     /// Compile the selected datatype declarations into checked ground facts.
     #[must_use]
     pub fn class_definitions(self) -> [Rule; 2] {
-        self.class_declarations()
-            .map(|[subject, predicate, object]| {
-                let head = Atom {
-                    predicate: PredicateSymbol::new(TRIPLE_RELATION),
-                    terms: vec![
-                        Term::Constant(ConstantSymbol::new(subject)),
-                        Pattern::term(predicate),
-                        Pattern::term(object),
-                    ],
-                };
-                Rule::try_new(head, Vec::new())
-                    .expect("numeric datatype declarations must be checked safe Datalog facts")
-            })
+        datatype_class_definitions(self.class_declarations())
     }
 
     /// Report membership in both the selected numeric and mandatory datatype.
@@ -201,7 +201,31 @@ pub enum RdfNumericValueSpace {
     Double,
 }
 
-fn literal_typing_definition(datatype_iri: &str) -> Rule {
+/// RDFS declarations of one selected datatype class.
+pub(crate) const fn datatype_class_declarations(datatype_iri: &str) -> [[&str; 3]; 2] {
+    [
+        [datatype_iri, "rdf:type", "rdfs:Datatype"],
+        [datatype_iri, "rdfs:subClassOf", "rdfs:Literal"],
+    ]
+}
+
+/// Compile selected datatype class declarations into checked ground facts.
+pub(crate) fn datatype_class_definitions(declarations: [[&str; 3]; 2]) -> [Rule; 2] {
+    declarations.map(|[subject, predicate, object]| {
+        let head = Atom {
+            predicate: PredicateSymbol::new(TRIPLE_RELATION),
+            terms: vec![
+                Term::Constant(ConstantSymbol::new(subject)),
+                Pattern::term(predicate),
+                Pattern::term(object),
+            ],
+        };
+        Rule::try_new(head, Vec::new())
+            .expect("selected datatype declarations must be checked safe Datalog facts")
+    })
+}
+
+pub(crate) fn literal_typing_definition(datatype_iri: &str) -> Rule {
     let literal = Pattern::term("?literal");
     let datatype = Term::Constant(ConstantSymbol::new(datatype_iri));
     // bounded: three head terms and two terms in one fixed metadata premise.
