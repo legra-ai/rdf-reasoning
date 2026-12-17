@@ -18,6 +18,7 @@ fn selected_numeric_clauses_fix_the_same_datatype_in_premise_and_head() {
         (RdfNumericLiteralRuleId::Decimal, "decimal"),
         (RdfNumericLiteralRuleId::Float, "float"),
         (RdfNumericLiteralRuleId::Double, "double"),
+        (RdfNumericLiteralRuleId::Int, "int"),
     ] {
         let iri = format!("http://www.w3.org/2001/XMLSchema#{datatype}");
         assert_eq!(rule.datatype_iri(), iri);
@@ -99,6 +100,7 @@ fn selected_numeric_ids_reuse_the_shared_xsd_datatypes() {
         ),
         (RdfNumericLiteralRuleId::Float, XsdNumericDatatype::Float),
         (RdfNumericLiteralRuleId::Double, XsdNumericDatatype::Double),
+        (RdfNumericLiteralRuleId::Int, XsdNumericDatatype::Int),
     ] {
         assert_eq!(rule.xsd_datatype(), datatype);
         assert_eq!(rule.datatype_iri(), datatype.iri());
@@ -123,8 +125,17 @@ fn selected_numeric_ids_reuse_the_shared_xsd_datatypes() {
 
 #[test]
 fn float_double_and_decimal_value_spaces_are_pairwise_disjoint() {
-    use RdfNumericLiteralRuleId::{Decimal, Double, Float, Integer};
+    use RdfNumericLiteralRuleId::{Decimal, Double, Float, Int, Integer};
     assert_eq!(Integer.value_space(), RdfNumericValueSpace::Decimal);
+    assert_eq!(Int.value_space(), RdfNumericValueSpace::Decimal);
+    assert!(!Int.is_disjoint_from(Integer));
+    assert!(!Int.is_disjoint_from(Decimal));
+    assert_eq!(RdfNumericDatatypeConflictId::try_new(Int, Integer), None);
+    assert_eq!(RdfNumericDatatypeConflictId::try_new(Int, Decimal), None);
+    assert_eq!(
+        RdfNumericDatatypeConflictId::try_new(Double, Int),
+        Some(RdfNumericDatatypeConflictId::IntDouble)
+    );
     assert_eq!(Decimal.value_space(), RdfNumericValueSpace::Decimal);
     assert_eq!(Float.value_space(), RdfNumericValueSpace::Float);
     assert_eq!(Double.value_space(), RdfNumericValueSpace::Double);
@@ -171,6 +182,7 @@ fn numeric_ids_round_trip_through_checked_serde_names() {
     for (rule, name) in [
         (RdfNumericLiteralRuleId::Float, "\"float\""),
         (RdfNumericLiteralRuleId::Double, "\"double\""),
+        (RdfNumericLiteralRuleId::Int, "\"int\""),
     ] {
         assert_eq!(serde_json::to_string(&rule).unwrap(), name);
         assert_eq!(
@@ -185,5 +197,21 @@ fn numeric_ids_round_trip_through_checked_serde_names() {
             serde_json::from_str::<RdfNumericDatatypeConflictId>(&text).unwrap(),
             id
         );
+    }
+}
+
+#[test]
+fn int_values_are_the_integer_values_in_the_int_range() {
+    // XSD 1.1 Part 2, 3.4.17: int is derived from long, ultimately from integer.
+    let int = RdfNumericLiteralRuleId::Int.xsd_datatype();
+    let integer = RdfNumericLiteralRuleId::Integer.xsd_datatype();
+    assert_eq!(
+        int.parse_lexical("+003").unwrap(),
+        integer.parse_lexical("3").unwrap()
+    );
+    assert!(int.parse_lexical("2147483647").is_ok());
+    assert!(int.parse_lexical("-2147483648").is_ok());
+    for invalid in [" 3 ", "3 ", "3.0", "", "2147483648", "-2147483649"] {
+        assert!(int.parse_lexical(invalid).is_err(), "{invalid:?}");
     }
 }
