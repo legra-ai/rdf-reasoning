@@ -208,3 +208,18 @@ fn conflict_pairs_are_canonical_and_exactly_the_disjoint_ones() {
         let _ = datatype.class_definitions();
     }
 }
+
+#[test]
+fn values_are_members_of_mapped_datatypes_by_value_space() {
+    let token = D::Xsd(X::Token).interpret("a").unwrap();
+    assert!(token.is_member_of_default(Rdf12Datatype::String));
+    assert!(!token.is_member_of_default(Rdf12Datatype::LangString));
+    assert!(token.is_member_of_mapped(RdfMappedDatatype::Default(Rdf12Datatype::String)));
+    assert!(token.is_member_of_mapped(RdfMappedDatatype::Selected(D::Xsd(X::NcName))));
+    let string = crate::RdfSelectedValue::interpret_string(" a").unwrap();
+    assert!(!string.is_member_of_mapped(RdfMappedDatatype::Selected(D::Xsd(X::Token))));
+    let integer = D::Xsd(X::Integer).interpret("1").unwrap();
+    assert!(!integer.is_member_of_default(Rdf12Datatype::String));
+    assert!(integer.is_member_of_mapped(RdfMappedDatatype::Selected(D::Xsd(X::Byte))));
+    assert!(!integer.is_member_of_mapped(RdfMappedDatatype::Selected(D::Xsd(X::NegativeInteger))));
+}

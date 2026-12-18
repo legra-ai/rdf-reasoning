@@ -49,6 +49,7 @@ fn nested_json_and_binary_preserve_clause_and_datatype_parameters() {
         let json = match id {
             E::RdfD1a(datatype) => format!(r#"{{"rdfD1a":"{}"}}"#, datatype.iri()),
             E::Rdfs14a => r#""rdfs14a""#.to_owned(),
+            E::SelectedRdfD1a(_) => unreachable!("not a default requirement"),
         };
         assert_eq!(serde_json::to_string(id).unwrap(), json);
     }
@@ -69,4 +70,24 @@ fn requested_unknown_datatypes_and_forged_descriptor_shapes_fail() {
     // Unknown enum and nested datatype tags must also fail in binary input.
     assert!(postcard::from_bytes::<E>(&[2]).is_err());
     assert!(postcard::from_bytes::<E>(&[0, 3]).is_err());
+}
+
+#[test]
+fn selected_datatypes_have_their_own_rdf_d1a_requirement() {
+    use rdf_reasoning::RdfSelectedDatatype as N;
+    for datatype in N::ALL {
+        let id = E::SelectedRdfD1a(datatype);
+        assert!(!E::ALL.contains(&id));
+        assert_eq!(id.name(), "rdfD1a");
+        assert_eq!(id.class_iri(), datatype.iri());
+        assert_eq!(
+            serde_json::to_string(&id).unwrap(),
+            format!(r#"{{"selectedRdfD1a":"{}"}}"#, datatype.iri())
+        );
+        let value = Nested { requirement: id };
+        assert_eq!(
+            postcard::from_bytes::<Nested>(&postcard::to_allocvec(&value).unwrap()).unwrap(),
+            value
+        );
+    }
 }

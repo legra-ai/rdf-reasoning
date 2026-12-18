@@ -402,6 +402,8 @@ a complete closure schedule. See [the occurrence decision](docs/decisions/0021-r
 
 `Rdf12ExistentialAxiomId` describes four nonempty-class requirements: `rdfD1a`
 for each mandatory default datatype and `rdfs14a` for `rdfs:Proposition`.
+`SelectedRdfD1a` is `rdfD1a` for one explicitly selected datatype of an
+extended map; it is not part of `ALL`.
 `name()` and `class_iri()` identify the requirement; checked nested Serde retains
 the exact datatype parameter. These are semantic descriptors rather than safe
 Datalog `Rule` definitions: the executor must allocate a fresh scoped blank
