@@ -1,10 +1,11 @@
 //! Value identities of selectable datatypes, compared within one primitive space.
-use super::{RdfSelectedDatatype, RdfValueSpace};
+use super::{RdfMappedDatatype, RdfSelectedDatatype, RdfValueSpace};
 use crate::{
-    RdfJsonError, RdfJsonValue, RdfXmlLiteralError, RdfXmlLiteralValue, XsdAnyUriValue,
-    XsdBase64BinaryValue, XsdBooleanValue, XsdCalendarDatatype as C, XsdCalendarValue,
-    XsdDatatype as X, XsdDurationDatatype as D, XsdDurationValue, XsdHexBinaryValue,
-    XsdInterpretationError, XsdNumericDatatype, XsdStringDatatype as S, XsdStringValue,
+    Rdf12Datatype, RdfJsonError, RdfJsonValue, RdfXmlLiteralError, RdfXmlLiteralValue,
+    XsdAnyUriValue, XsdBase64BinaryValue, XsdBooleanValue, XsdCalendarDatatype as C,
+    XsdCalendarValue, XsdDatatype as X, XsdDurationDatatype as D, XsdDurationValue,
+    XsdHexBinaryValue, XsdInterpretationError, XsdNumericDatatype, XsdStringDatatype as S,
+    XsdStringValue,
 };
 use std::{error::Error, fmt};
 use xsd_datatypes::{ExactNumber, XsdNumericValue};
@@ -257,6 +258,24 @@ impl RdfSelectedValue {
                 _ => true,
             },
             _ => true,
+        }
+    }
+
+    /// Whether this value is in the value space of a mandatory datatype.
+    ///
+    /// Only string-space values are members of `xsd:string`; no selected value
+    /// is a language-tagged string.
+    #[must_use]
+    pub fn is_member_of_default(&self, datatype: Rdf12Datatype) -> bool {
+        datatype == Rdf12Datatype::String && self.value_space() == RdfValueSpace::String
+    }
+
+    /// Whether this value is in the value space of a mandatory or selected datatype.
+    #[must_use]
+    pub fn is_member_of_mapped(&self, datatype: RdfMappedDatatype) -> bool {
+        match datatype {
+            RdfMappedDatatype::Default(datatype) => self.is_member_of_default(datatype),
+            RdfMappedDatatype::Selected(datatype) => self.is_member_of(datatype),
         }
     }
 

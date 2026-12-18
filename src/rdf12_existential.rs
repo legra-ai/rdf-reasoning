@@ -1,5 +1,5 @@
 //! Nonempty-class requirements from RDF 1.2 Semantics CRD 2026-09-24.
-use crate::Rdf12Datatype;
+use crate::{Rdf12Datatype, RdfSelectedDatatype};
 
 /// A finite existential requirement, separate from ordinary safe Datalog rules.
 ///
@@ -12,6 +12,7 @@ use crate::Rdf12Datatype;
 /// Preserve descriptor, ground witness membership, scope and input origin as
 /// semantic evidence. No asserted RDF premise is required, even for empty input.
 /// RDF uses the default-map `rdfD1a` requirements; RDFS also uses `rdfs14a`.
+/// An extended datatype map adds one `selectedRdfD1a` per selected datatype.
 /// This descriptor does not allocate identities, introduce existential Datalog
 /// syntax, execute a witness strategy or certify complete entailment checking.
 #[derive(
@@ -24,6 +25,10 @@ pub enum Rdf12ExistentialAxiomId {
     /// Nonempty proposition class, including when the source graph is empty.
     #[serde(rename = "rdfs14a")]
     Rdfs14a,
+    /// Nonempty value space of one explicitly selected datatype (D-entailment
+    /// `rdfD1a` for an extended datatype map). Never part of [`Self::ALL`].
+    #[serde(rename = "selectedRdfD1a")]
+    SelectedRdfD1a(RdfSelectedDatatype),
 }
 
 impl Rdf12ExistentialAxiomId {
@@ -39,7 +44,7 @@ impl Rdf12ExistentialAxiomId {
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::RdfD1a(_) => "rdfD1a",
+            Self::RdfD1a(_) | Self::SelectedRdfD1a(_) => "rdfD1a",
             Self::Rdfs14a => "rdfs14a",
         }
     }
@@ -49,6 +54,7 @@ impl Rdf12ExistentialAxiomId {
     pub const fn class_iri(self) -> &'static str {
         match self {
             Self::RdfD1a(datatype) => datatype.iri(),
+            Self::SelectedRdfD1a(datatype) => datatype.iri(),
             Self::Rdfs14a => "http://www.w3.org/2000/01/rdf-schema#Proposition",
         }
     }

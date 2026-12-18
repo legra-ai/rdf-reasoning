@@ -63,3 +63,11 @@ disjoint pair of a selected datatype and a selected or mandatory
 `definition` reports a member typed by both into a dedicated unary witness
 relation, evaluated with the discipline of
 [the default conflicts](0020-rdf12-datatype-conflicts.md).
+
+An extended map also needs the nonempty-class requirement of each selected
+datatype: `Rdf12ExistentialAxiomId::SelectedRdfD1a` is `rdfD1a` for one
+selected datatype, serialized as `selectedRdfD1a` and never part of the
+default `ALL`. The datatype iff-condition types a literal by every datatype
+whose value space contains its value; `RdfSelectedValue::is_member_of_default`
+and `is_member_of_mapped` answer that for the mandatory datatypes too (only
+string-space values are `xsd:string` members).
