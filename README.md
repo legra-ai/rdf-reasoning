@@ -362,22 +362,16 @@ preset selects these clauses implicitly, and syntax admission alone does not
 certify metadata inspection or execution. See [the literal-typing
 decision](docs/decisions/0017-rdf12-generalized-literal-typing.md).
 
-`RdfNumericLiteralRuleId` adds opt-in `xsd:integer`, `xsd:decimal`,
-`xsd:float`, `xsd:double` and `xsd:int` clauses on top of the default map. Each id maps to
-its `xsd-datatypes` selector and supplies GrdfD1 typing, datatype class axioms
-and conflicts with the mandatory default datatypes. `RdfNumericDatatypeConflictId`
-reports one member typed by two selected datatypes with disjoint XSD value
-spaces; decimal, float and double are pairwise disjoint, while integer and int
-values are decimals. Floating values keep distinct signed zeros, one NaN per space and
-signed infinities. See [the selected numeric clause
-decision](docs/decisions/0036-selected-numeric-literal-clauses.md).
-
-`RdfXmlLiteralRuleId` adds the opt-in `rdf:XMLLiteral` GrdfD1 clause, its
-datatype class axioms and disjointness clauses against the mandatory default and
-selected numeric datatypes. Its lexical-to-value mapping is
-`RdfXmlLiteralValue::parse_lexical`; only `InvalidLexical` makes a literal
-ill-typed. See [the selected XMLLiteral clause
-decision](docs/decisions/0037-selected-xml-literal-clauses.md).
+`RdfSelectedDatatype` adds opt-in recognition of every XSD 1.1 datatype usable
+in RDF 1.2 D-entailment (except the mandatory `xsd:string`), `rdf:XMLLiteral`
+and `rdf:JSON` on top of the default map. Each supplies GrdfD1 typing, datatype
+class axioms and its lexical-to-value mapping; `RdfSelectedValue` compares
+values by XSD 1.1 identity (derived datatypes share their primitive's values,
+primitive spaces are disjoint, calendar identity keeps timezone offsets) and
+tests value membership in any selected datatype. `RdfSelectedDatatypeConflictId`
+reports one member typed by two datatypes with disjoint value spaces, including
+disjoint integer ranges. See [the selected datatype catalogue
+decision](docs/decisions/0038-selected-datatype-catalogue.md).
 
 `Rdf12OccurrenceRuleId` supplies the RDF 1.2 occurrence-based `rdfD2` and `rdfs4`
 definitions independently of the restricted presets. The trusted auxiliary
