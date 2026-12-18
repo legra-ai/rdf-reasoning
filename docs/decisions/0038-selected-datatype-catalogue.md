@@ -52,7 +52,8 @@ the string-derived datatypes and `xsd:string`; every selected datatype is
 disjoint from `rdf:langString` and `rdf:dirLangString`. `is_subset_of` follows
 the derivation hierarchy, integer bounds and the lexical patterns giving
 `language` ⊆ `NCName` ⊆ `Name` ⊆ `NMTOKEN` ⊆ `token`. `has_finite_value_space`
-marks `boolean` and the bounded integer datatypes.
+marks `boolean`, the bounded integer datatypes, `float`, `double`, `gMonth`,
+`gDay` and `gMonthDay`.
 
 Each datatype supplies the clause families of the earlier ids: `definition` is
 [`GrdfD1`](0017-rdf12-generalized-literal-typing.md) over validated literal
@@ -71,3 +72,39 @@ default `ALL`. The datatype iff-condition types a literal by every datatype
 whose value space contains its value; `RdfSelectedValue::is_member_of_default`
 and `is_member_of_mapped` answer that for the mandatory datatypes too (only
 string-space values are `xsd:string` members).
+
+## Profile regions
+
+Countermodels in which a resource denotes a literal value need the exact shape
+of the map's value spaces. `RdfMappedDatatypeSet` is a set of mandatory and
+selected datatypes: a map, the datatypes typing one resource, or the profile of
+a value (`RdfSelectedValue::profile`, the mapped datatypes containing it).
+`has_common_value` tests whether the members share a value. Pairwise overlap
+suffices, because integer datatypes are intervals, the string-derived datatypes
+form a chain, `dateTimeStamp` lies inside `dateTime`, and the three duration
+datatypes share the zero duration.
+
+`regions()` partitions the values of a map by profile. Each `RdfValueRegion`
+holds the values typed by exactly its profile, and its `RdfValueCapacity`
+counts them by the value identities above:
+
+| Region | Capacity |
+| --- | --- |
+| `boolean` | 2 |
+| bounded integer interval between map bounds | its width |
+| `float`, `double` (both zeros, one NaN) | `2^32 − 2^24 + 3`, `2^64 − 2^53 + 3` |
+| `gMonth`, `gDay`, `gMonthDay` | 12, 31, 366 dates × 1682 timezone choices |
+| zero duration (`yearMonthDuration` ∩ `dayTimeDuration`) | 1 |
+| every other region | infinite |
+
+A resource typed by the datatypes `T` can denote exactly the values of the
+regions whose profile contains `T` (`lies_within`). `byte` and `unsignedByte`
+split the integers into three regions of 128 values. `integer` with
+`nonNegativeInteger` and `negativeInteger` leaves no value typed by `integer`
+alone.
+
+`Rdf12ExistentialAxiomId::SelectedIntersection` witnesses one common value of
+an `RdfDatatypeIntersection`: a nonempty set whose members share a value. It
+follows from the value spaces alone, so it is sound under any map containing
+the members. `class_iris()` lists its memberships; `class_iri()` is the first.
+Serde refuses an empty or disjoint set and duplicate members.

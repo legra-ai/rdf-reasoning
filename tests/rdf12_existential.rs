@@ -49,7 +49,9 @@ fn nested_json_and_binary_preserve_clause_and_datatype_parameters() {
         let json = match id {
             E::RdfD1a(datatype) => format!(r#"{{"rdfD1a":"{}"}}"#, datatype.iri()),
             E::Rdfs14a => r#""rdfs14a""#.to_owned(),
-            E::SelectedRdfD1a(_) => unreachable!("not a default requirement"),
+            E::SelectedRdfD1a(_) | E::SelectedIntersection(_) => {
+                unreachable!("not a default requirement")
+            }
         };
         assert_eq!(serde_json::to_string(id).unwrap(), json);
     }
