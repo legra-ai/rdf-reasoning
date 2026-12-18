@@ -1,5 +1,5 @@
 //! Nonempty-class requirements from RDF 1.2 Semantics CRD 2026-09-24.
-use crate::{Rdf12Datatype, RdfSelectedDatatype};
+use crate::{Rdf12Datatype, RdfDatatypeIntersection, RdfMappedDatatypeSet, RdfSelectedDatatype};
 
 /// A finite existential requirement, separate from ordinary safe Datalog rules.
 ///
@@ -29,6 +29,12 @@ pub enum Rdf12ExistentialAxiomId {
     /// `rdfD1a` for an extended datatype map). Never part of [`Self::ALL`].
     #[serde(rename = "selectedRdfD1a")]
     SelectedRdfD1a(RdfSelectedDatatype),
+    /// A common value of every member of a nonempty set of mapped datatypes,
+    /// which follows from the datatypes' value spaces alone. It witnesses one
+    /// value of a profile region, such as `xsd:byte` ∩ `xsd:unsignedByte`.
+    /// Never part of [`Self::ALL`].
+    #[serde(rename = "selectedIntersection")]
+    SelectedIntersection(RdfDatatypeIntersection),
 }
 
 impl Rdf12ExistentialAxiomId {
@@ -46,16 +52,34 @@ impl Rdf12ExistentialAxiomId {
         match self {
             Self::RdfD1a(_) | Self::SelectedRdfD1a(_) => "rdfD1a",
             Self::Rdfs14a => "rdfs14a",
+            Self::SelectedIntersection(_) => "selectedIntersection",
         }
     }
 
-    /// Class in the existential `(blank witness, rdf:type, class)` membership.
+    /// First class of the existential `(blank witness, rdf:type, class)` memberships.
+    ///
+    /// Only [`Self::SelectedIntersection`] has more than one; see [`Self::class_iris`].
     #[must_use]
-    pub const fn class_iri(self) -> &'static str {
-        match self {
-            Self::RdfD1a(datatype) => datatype.iri(),
-            Self::SelectedRdfD1a(datatype) => datatype.iri(),
-            Self::Rdfs14a => "http://www.w3.org/2000/01/rdf-schema#Proposition",
-        }
+    pub fn class_iri(self) -> &'static str {
+        self.class_iris()
+            .next()
+            .expect("every existential requirement has a class")
+    }
+
+    /// Every class of the existential `(blank witness, rdf:type, class)` memberships.
+    pub fn class_iris(self) -> impl Iterator<Item = &'static str> {
+        let single = match self {
+            Self::RdfD1a(datatype) => Some(datatype.iri()),
+            Self::SelectedRdfD1a(datatype) => Some(datatype.iri()),
+            Self::Rdfs14a => Some("http://www.w3.org/2000/01/rdf-schema#Proposition"),
+            Self::SelectedIntersection(_) => None,
+        };
+        let set = match self {
+            Self::SelectedIntersection(set) => set.datatypes(),
+            _ => RdfMappedDatatypeSet::EMPTY,
+        };
+        single
+            .into_iter()
+            .chain(set.iter().map(crate::RdfMappedDatatype::iri))
     }
 }

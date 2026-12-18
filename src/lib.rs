@@ -126,8 +126,9 @@ mod xsd_dispatch_tests;
 
 mod rdf_selected;
 pub use rdf_selected::{
-    RdfMappedDatatype, RdfSelectedDatatype, RdfSelectedDatatypeConflictId, RdfSelectedValue,
-    RdfSelectedValueError, RdfValueSpace,
+    RdfDatatypeIntersection, RdfMappedDatatype, RdfMappedDatatypeSet, RdfSelectedDatatype,
+    RdfSelectedDatatypeConflictId, RdfSelectedValue, RdfSelectedValueError, RdfValueCapacity,
+    RdfValueRegion, RdfValueSpace,
 };
 #[cfg(test)]
 mod rdf_selected_tests;

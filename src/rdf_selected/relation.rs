@@ -56,7 +56,7 @@ pub enum RdfValueSpace {
 }
 
 // Inclusive integer bounds; `None` is unbounded.
-type Bounds = (Option<i128>, Option<i128>);
+pub(super) type Bounds = (Option<i128>, Option<i128>);
 
 impl RdfSelectedDatatype {
     /// The primitive value space of this datatype.
@@ -95,7 +95,7 @@ impl RdfSelectedDatatype {
     }
 
     /// Integer bounds of `xsd:integer` and its derived datatypes.
-    const fn integer_bounds(self) -> Option<Bounds> {
+    pub(super) const fn integer_bounds(self) -> Option<Bounds> {
         const LONG: i128 = i64::MAX as i128;
         let Self::Xsd(datatype) = self else {
             return None;
@@ -116,14 +116,6 @@ impl RdfSelectedDatatype {
             X::PositiveInteger => (Some(1), None),
             _ => return None,
         })
-    }
-
-    /// Whether the value space is finite: `xsd:boolean` and the bounded integers.
-    ///
-    /// A model cannot give arbitrarily many distinct terms fresh values here.
-    #[must_use]
-    pub fn has_finite_value_space(self) -> bool {
-        self == Self::Xsd(X::Boolean) || matches!(self.integer_bounds(), Some((Some(_), Some(_))))
     }
 
     /// Whether no value belongs to both datatypes.
@@ -197,7 +189,7 @@ impl RdfSelectedDatatype {
         matches!((a, b), (Some(a), Some(b)) if a < b)
     }
     // Lower bound `a` is at least lower bound `b`.
-    fn at_least(a: Option<i128>, b: Option<i128>) -> bool {
+    pub(super) fn at_least(a: Option<i128>, b: Option<i128>) -> bool {
         match (a, b) {
             (_, None) => true,
             (None, Some(_)) => false,
@@ -205,7 +197,7 @@ impl RdfSelectedDatatype {
         }
     }
     // Upper bound `a` is at most upper bound `b`.
-    fn at_most(a: Option<i128>, b: Option<i128>) -> bool {
+    pub(super) fn at_most(a: Option<i128>, b: Option<i128>) -> bool {
         match (a, b) {
             (_, None) => true,
             (None, Some(_)) => false,
