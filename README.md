@@ -174,6 +174,7 @@ assert_eq!(program.rules.len(), 18);
 | `none` | No rules or axioms |
 | `rdfs-subclass` | Exactly `rdfs9` and `rdfs11`: membership inheritance and subclass transitivity |
 | `rdfs-core` | `rdf1`, `rdfs2`, `rdfs3`, `rdfs4a`, `rdfs4b`, `rdfs5`–`rdfs13` |
+| `rdfs` | The `rdfs-core` clauses with the 53 finite RDF, RDFS and default-datatype axioms and the four axioms of `rdf:_1` |
 | `rdfs-plus-core` | `rdfs-core` plus `prp-symp`, `prp-trp`, `prp-inv1`, `prp-inv2` |
 | `rdfs-owl2-rl-relational-core` | All 60 positive flat clauses in `RuleId::ALL` |
 | `rdfs-owl2-rl-relational-core-without-owl-equality-rules` | The relational core without its ten dedicated OWL equality clauses |
@@ -185,6 +186,13 @@ triples, datatype recognition/value reasoning/ill-typed literal checks, automati
 rules. `Preset::rules()` and `Preset::exclusions()` expose the exact contract.
 `RuleId::definition()` returns each actual checked clause, rather than a label
 that an engine must independently implement.
+
+`rdfs` is the part of the finite RDFS closure that positive Datalog can state.
+Its exclusions name what an executor adds for the full closure: datatype
+semantics, the axioms of other `rdf:_n` in the graph, blank witnesses for
+nonempty classes and typing inside triple terms. The clauses for these are
+elsewhere in this crate; see
+[ADR 0039](docs/decisions/0039-rdfs-closure-preset.md).
 
 `rdfs-subclass` is the deliberately narrower contract requested by the initial
 inference-engine consumer. It selects only the two shared definitions above,

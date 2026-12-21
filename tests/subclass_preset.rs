@@ -109,5 +109,6 @@ fn nested_text_and_binary_selection_are_checked() {
     ] {
         assert!(serde_json::from_str::<Selection>(malformed).is_err());
     }
-    assert!("rdfs".parse::<Preset>().is_err());
+    assert_eq!("rdfs".parse(), Ok(Preset::Rdfs));
+    assert!("rdfs-sub".parse::<Preset>().is_err());
 }

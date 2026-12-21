@@ -1,7 +1,7 @@
 //! Exact, restricted presets with no implicit standard-conformance claim.
 
-use crate::RuleId;
 use crate::RuleId::*;
+use crate::{Rdf12AxiomId, Rdf12ContainerProperty, RuleId};
 use datalog_structural_model::Program;
 use std::{fmt, str::FromStr};
 
@@ -29,11 +29,16 @@ pub enum Exclusion {
     OtherRdfsRules,
     /// OWL-specific clauses beyond the two selected RDFS rules.
     OwlRules,
+    /// Typing of terms inside triple terms, and triple terms as propositions.
+    TripleTermTyping,
 }
+
+/// The container property the standard's closure always describes.
+const FIRST_CONTAINER: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#_1";
 
 /// An exact, finite ruleset, separate from forward/backward execution strategy.
 ///
-/// These deliberately restricted names do not denote full standard RDFS,
+/// These names denote exact rule sets with explicit exclusions, not full standard RDFS,
 /// OWL 2 RL, Horst or any vendor-compatible reasoning implementation.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -50,6 +55,14 @@ pub enum Preset {
     RdfsOwl2RlRelationalCoreWithoutOwlEqualityRules,
     /// Only membership inheritance (rdfs9) and subclass transitivity (rdfs11).
     RdfsSubclass,
+    /// The RDFS core clauses with every finite RDF 1.2 ground axiom and `rdf:_1`.
+    ///
+    /// This is the part of the finite RDFS closure that a positive Datalog program
+    /// can state. An executor of the full closure adds the clauses that
+    /// [`Self::exclusions`] lists, from [`crate::Rdf12OccurrenceRuleId`], the
+    /// datatype catalogues, [`crate::Rdf12ExistentialAxiomId`] and
+    /// [`Rdf12ContainerProperty`].
+    Rdfs,
 }
 
 impl Preset {
@@ -61,6 +74,7 @@ impl Preset {
         Self::RdfsOwl2RlRelationalCore,
         Self::RdfsOwl2RlRelationalCoreWithoutOwlEqualityRules,
         Self::RdfsSubclass,
+        Self::Rdfs,
     ];
 
     const WITHOUT_OWL_EQUALITY: [RuleId; 50] = Self::without_owl_equality();
@@ -89,6 +103,7 @@ impl Preset {
             Self::None => "none",
             Self::RdfsSubclass => "rdfs-subclass",
             Self::RdfsCore => "rdfs-core",
+            Self::Rdfs => "rdfs",
             Self::RdfsPlusCore => "rdfs-plus-core",
             Self::RdfsOwl2RlRelationalCore => "rdfs-owl2-rl-relational-core",
             Self::RdfsOwl2RlRelationalCoreWithoutOwlEqualityRules => {
@@ -103,7 +118,7 @@ impl Preset {
         match self {
             Self::None => &[],
             Self::RdfsSubclass => &[Rdfs9, Rdfs11],
-            Self::RdfsCore => &[
+            Self::RdfsCore | Self::Rdfs => &[
                 Rdf1, Rdfs2, Rdfs3, Rdfs4a, Rdfs4b, Rdfs5, Rdfs6, Rdfs7, Rdfs8, Rdfs9, Rdfs10,
                 Rdfs11, Rdfs12, Rdfs13,
             ],
@@ -113,6 +128,18 @@ impl Preset {
             ],
             Self::RdfsOwl2RlRelationalCore => RuleId::ALL,
             Self::RdfsOwl2RlRelationalCoreWithoutOwlEqualityRules => &Self::WITHOUT_OWL_EQUALITY,
+        }
+    }
+
+    /// Finite ground axiom families that [`Self::program`] states as facts.
+    ///
+    /// Only [`Self::Rdfs`] has any; its program also states the four axioms of the
+    /// container property `rdf:_1`.
+    #[must_use]
+    pub const fn axioms(self) -> &'static [Rdf12AxiomId] {
+        match self {
+            Self::Rdfs => Rdf12AxiomId::ALL,
+            _ => &[],
         }
     }
 
@@ -134,6 +161,13 @@ impl Preset {
                 Exclusion::ListRules,
                 Exclusion::CardinalityRules,
                 Exclusion::InconsistencyChecks,
+            ],
+            Self::Rdfs => &[
+                Exclusion::DatatypeSemantics,
+                Exclusion::ContainerVocabularySeeding,
+                Exclusion::SimpleEntailmentChecking,
+                Exclusion::TripleTermTyping,
+                Exclusion::Equality,
             ],
             Self::RdfsCore | Self::RdfsPlusCore => &[
                 Exclusion::AxiomaticTriples,
@@ -169,9 +203,20 @@ impl Preset {
     /// No graph is read or materialized. Callers supply execution and graph scope.
     #[must_use]
     pub fn program(self) -> Program {
-        // bounded: the largest preset has sixty rules, independent of graph size.
-        Program::try_new(self.rules().iter().map(|rule| rule.definition()).collect())
-            .expect("the built-in RDF preset catalogue must be safe Datalog")
+        // bounded: at most sixty rules and 57 ground axioms, independent of graph size.
+        let mut rules: Vec<_> = self
+            .axioms()
+            .iter()
+            .flat_map(|family| family.definitions())
+            .collect();
+        if self == Self::Rdfs {
+            let first = Rdf12ContainerProperty::try_new(FIRST_CONTAINER)
+                .expect("rdf:_1 is a canonical container property");
+            rules.push(first.rdf_definition());
+            rules.extend(first.rdfs_definitions());
+        }
+        rules.extend(self.rules().iter().map(|rule| rule.definition()));
+        Program::try_new(rules).expect("the built-in RDF preset catalogue must be safe Datalog")
     }
 }
 
@@ -203,6 +248,7 @@ impl FromStr for Preset {
         match input {
             "none" => Ok(Self::None),
             "rdfs-subclass" => Ok(Self::RdfsSubclass),
+            "rdfs" => Ok(Self::Rdfs),
             "rdfs-core" => Ok(Self::RdfsCore),
             "rdfs-plus-core" => Ok(Self::RdfsPlusCore),
             "rdfs-owl2-rl-relational-core" => Ok(Self::RdfsOwl2RlRelationalCore),

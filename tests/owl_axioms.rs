@@ -165,7 +165,10 @@ fn all_axioms_validate_and_round_trip_without_changing_presets() {
     assert!(serde_json::from_str::<A>("\"unknown\"").is_err());
     assert!(serde_json::from_str::<A>("{\"prp-ap\":{\"extra\":true}}").is_err());
     assert_eq!(Preset::RdfsOwl2RlRelationalCore.rules().len(), 60);
-    assert!(Preset::ALL.iter().all(|preset| {
+    // Only the RDFS closure preset states ground axioms, none of them OWL axioms.
+    let restricted = Preset::ALL.iter().filter(|p| p.axioms().is_empty());
+    assert_eq!(restricted.clone().count(), Preset::ALL.len() - 1);
+    assert!(restricted.into_iter().all(|preset| {
         preset
             .program()
             .rules
