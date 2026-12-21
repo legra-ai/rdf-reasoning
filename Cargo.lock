@@ -66,9 +66,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cc"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -109,9 +109,9 @@ dependencies = [
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.47"
+version = "3.2.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc378d09807ba9b456c8bd87dd1434f909b5d88f0e4cb0c014939e9342187c8e"
+checksum = "65527a7453c4ac89fc0e62398cda03f221629c826bc3bab0a114015e6057b28b"
 dependencies = [
  "blake3",
  "rhusky",
@@ -621,9 +621,9 @@ dependencies = [
 
 [[package]]
 name = "xsd-datatypes"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6f42945b54c1a23224427c1bd3d687084eee9a817e61ba490115c355f204218"
+checksum = "3e6324ce078cd3bc05fc6d1bff9fcb444393733da954b917c2ac9f0ef2c7513e"
 dependencies = [
  "num-bigint",
  "rhusky",
