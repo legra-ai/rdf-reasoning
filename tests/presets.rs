@@ -1,6 +1,6 @@
 //! Preset identity, exact coverage and serialization contracts.
 
-use rdf_reasoning::{Preset, RuleId};
+use rdf_reasoning::{Exclusion, Preset, Rdf12AxiomId, Rdf12ContainerProperty, RuleId};
 
 #[test]
 fn exact_catalogue_and_exclusions() {
@@ -12,10 +12,36 @@ fn exact_catalogue_and_exclusions() {
     assert_eq!(Preset::RdfsCore.exclusions().len(), 5);
 }
 
+// The program of the finite RDFS closure states every ground axiom exactly once.
+#[test]
+fn the_rdfs_preset_states_the_finite_axioms() {
+    assert_eq!("rdfs".parse(), Ok(Preset::Rdfs));
+    assert_eq!(Preset::Rdfs.rules(), Preset::RdfsCore.rules());
+    assert_eq!(Preset::Rdfs.axioms(), Rdf12AxiomId::ALL);
+    assert!(Preset::RdfsCore.axioms().is_empty());
+    assert!(
+        !Preset::Rdfs
+            .exclusions()
+            .contains(&Exclusion::AxiomaticTriples)
+    );
+    let program = Preset::Rdfs.program();
+    let first =
+        Rdf12ContainerProperty::try_new("http://www.w3.org/1999/02/22-rdf-syntax-ns#_1").unwrap();
+    let axioms = Rdf12AxiomId::ALL
+        .iter()
+        .flat_map(|family| family.definitions())
+        .chain([first.rdf_definition()])
+        .chain(first.rdfs_definitions());
+    for axiom in axioms {
+        let stated = program.rules.iter().filter(|rule| **rule == axiom);
+        assert_eq!(stated.count(), 1, "{axiom:?}");
+    }
+}
+
 #[test]
 fn reject_unimplemented_standard_and_vendor_names() {
     for name in [
-        "rdfs",
+        "RDFS",
         "owl2-rl",
         "owl-horst",
         "graphdb-11.3-owl-horst",
@@ -29,7 +55,16 @@ fn reject_unimplemented_standard_and_vendor_names() {
 fn checked_positive_datalog_for_every_preset() {
     for preset in Preset::ALL {
         let program = preset.program();
-        assert_eq!(program.rules.len(), preset.rules().len());
+        let axioms = program.rules.iter().filter(|rule| rule.body.is_empty());
+        assert_eq!(axioms.count(), if *preset == Preset::Rdfs { 57 } else { 0 });
+        assert_eq!(
+            program
+                .rules
+                .iter()
+                .filter(|rule| !rule.body.is_empty())
+                .count(),
+            preset.rules().len()
+        );
         program
             .validate_for(&datalog_structural_model::DatalogProfile::positive())
             .unwrap();
