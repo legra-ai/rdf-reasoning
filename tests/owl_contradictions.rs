@@ -1,9 +1,11 @@
-//! Independent finite witnesses for seven flat OWL 2 RL/RDF contradictions.
+//! Independent finite witnesses for twelve OWL 2 RL/RDF contradictions.
 #[path = "support/relations.rs"]
 mod relations;
 
 use datalog_structural_model::{DatalogProfile, Literal, Program, Term, VariableSymbol};
-use rdf_reasoning::{OwlContradictionRuleId as C, Preset, TRIPLE_RELATION};
+use rdf_reasoning::{
+    OWL_ZERO_CARDINALITY_RELATION, OwlContradictionRuleId as C, Preset, TRIPLE_RELATION,
+};
 use relations::{Fact, closure};
 
 struct Case {
@@ -13,7 +15,7 @@ struct Case {
     expected: &'static [&'static str],
 }
 
-// bounded: seven independent cases, at most three triples and four operands each.
+// bounded: twelve independent cases, at most six triples and five operands each.
 const CASES: &[Case] = &[
     Case {
         id: C::EqDiff1,
@@ -76,6 +78,64 @@ const CASES: &[Case] = &[
         input: &[["a", "rdf:type", "owl:Nothing"]],
         expected: &["a"],
     },
+    Case {
+        id: C::PrpNpa1,
+        name: "prp-npa1",
+        input: &[
+            ["n", "owl:sourceIndividual", "a"],
+            ["n", "owl:assertionProperty", "p"],
+            ["n", "owl:targetIndividual", "b"],
+            ["a", "p", "b"],
+        ],
+        expected: &["n", "a", "p", "b"],
+    },
+    Case {
+        id: C::PrpNpa2,
+        name: "prp-npa2",
+        input: &[
+            ["n", "owl:sourceIndividual", "a"],
+            ["n", "owl:assertionProperty", "p"],
+            ["n", "owl:targetValue", "5"],
+            ["a", "p", "5"],
+        ],
+        expected: &["n", "a", "p", "5"],
+    },
+    Case {
+        id: C::ClsMaxc1,
+        name: "cls-maxc1",
+        input: &[
+            ["C", "owl:maxCardinality", "0"],
+            ["C", "owl:onProperty", "p"],
+            ["a", "rdf:type", "C"],
+            ["a", "p", "b"],
+        ],
+        expected: &["C", "p", "a", "b"],
+    },
+    Case {
+        id: C::ClsMaxqc1,
+        name: "cls-maxqc1",
+        input: &[
+            ["C", "owl:maxQualifiedCardinality", "0"],
+            ["C", "owl:onProperty", "p"],
+            ["a", "rdf:type", "C"],
+            ["a", "p", "b"],
+            ["C", "owl:onClass", "D"],
+            ["b", "rdf:type", "D"],
+        ],
+        expected: &["C", "p", "D", "a", "b"],
+    },
+    Case {
+        id: C::ClsMaxqc2,
+        name: "cls-maxqc2",
+        input: &[
+            ["C", "owl:maxQualifiedCardinality", "0"],
+            ["C", "owl:onProperty", "p"],
+            ["a", "rdf:type", "C"],
+            ["a", "p", "b"],
+            ["C", "owl:onClass", "owl:Thing"],
+        ],
+        expected: &["C", "p", "a", "b"],
+    },
 ];
 
 fn expand(value: &str) -> String {
@@ -88,6 +148,11 @@ fn expand(value: &str) -> String {
         }
     }
     value.to_owned()
+}
+
+/// What the adapter says about literals: `0` is the only one with the value 0.
+fn zero() -> Fact {
+    Fact::new(OWL_ZERO_CARDINALITY_RELATION, &["0"])
 }
 
 fn fact(row: &[&str; 3]) -> Fact {
@@ -118,8 +183,11 @@ fn every_contradiction_emits_only_its_identified_non_rdf_witness() {
                 .iter()
                 .all(|body| matches!(body, Literal::Positive(_)))
         );
-        // bounded: at most three independently authored fixture triples.
-        let input: Vec<_> = case.input.iter().map(fact).collect();
+        // bounded: at most six independently authored fixture triples.
+        let mut input: Vec<_> = case.input.iter().map(fact).collect();
+        if case.name.contains("max") {
+            input.push(zero());
+        }
         let result = closure(&[rule], &input);
         let witness = Fact::new(case.id.witness_relation(), case.expected);
         assert!(result.contains(&witness), "{}", case.name);
@@ -130,7 +198,7 @@ fn every_contradiction_emits_only_its_identified_non_rdf_witness() {
         );
         assert!(!closure(&[case.id.definition()], &[]).contains(&witness));
         for removed in 0..input.len() {
-            // bounded: one of at most three essential premises removed.
+            // bounded: one of at most seven essential premises removed.
             let mut partial = input.clone();
             partial.remove(removed);
             assert!(
@@ -189,9 +257,57 @@ fn joins_do_not_confuse_different_subjects_predicates_or_classes() {
             ],
         ),
         (C::ClsNothing2, vec![["a", "rdf:type", "owl:Class"]]),
+        (
+            C::PrpNpa1,
+            vec![
+                ["n", "owl:sourceIndividual", "a"],
+                ["n", "owl:assertionProperty", "p"],
+                ["m", "owl:targetIndividual", "b"],
+                ["a", "p", "b"],
+            ],
+        ),
+        (
+            C::PrpNpa2,
+            vec![
+                ["n", "owl:sourceIndividual", "a"],
+                ["n", "owl:assertionProperty", "p"],
+                ["n", "owl:targetValue", "5"],
+                ["a", "p", "6"],
+            ],
+        ),
+        (
+            C::ClsMaxc1,
+            vec![
+                ["C", "owl:maxCardinality", "1"],
+                ["C", "owl:onProperty", "p"],
+                ["a", "rdf:type", "C"],
+                ["a", "p", "b"],
+            ],
+        ),
+        (
+            C::ClsMaxqc1,
+            vec![
+                ["C", "owl:maxQualifiedCardinality", "0"],
+                ["C", "owl:onProperty", "p"],
+                ["C", "owl:onClass", "D"],
+                ["a", "rdf:type", "C"],
+                ["a", "p", "b"],
+                ["b", "rdf:type", "E"],
+            ],
+        ),
+        (
+            C::ClsMaxqc2,
+            vec![
+                ["C", "owl:maxQualifiedCardinality", "0"],
+                ["C", "owl:onProperty", "p"],
+                ["C", "owl:onClass", "D"],
+                ["a", "rdf:type", "C"],
+                ["a", "p", "b"],
+            ],
+        ),
     ] {
-        // bounded: at most three negative fixture premises.
-        let input: Vec<_> = rows.iter().map(fact).collect();
+        // bounded: at most six negative fixture premises and what 0 is.
+        let input: Vec<_> = rows.iter().map(fact).chain([zero()]).collect();
         assert!(
             closure(&[id.definition()], &input)
                 .iter()

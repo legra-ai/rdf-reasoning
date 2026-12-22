@@ -446,14 +446,17 @@ separate obligations. The pinned draft postulates Appendix A completeness;
 this constructor alone does not certify it or enable a full RDFS preset. See
 [the proposition construction decision](docs/decisions/0019-rdf12-proposition-construction.md).
 
-`OwlContradictionRuleId` separately supplies seven flat OWL 2 RL/RDF contradiction
+`OwlContradictionRuleId` separately supplies twelve OWL 2 RL/RDF contradiction
 definitions: `eq-diff1`, `prp-irp`, `prp-asyp`, `prp-pdw`, `cax-dw`, `cls-com`,
-and `cls-nothing2`. Each checked clause emits an identified non-RDF witness
-relation with documented ordered operands. Witnesses must never enter RDF output.
-Consumers must explicitly opt into diagnostic semantics and bounded reporting;
-positive Datalog capability support alone does not certify inconsistency detection.
-Existing presets do not select these clauses. Lists, cardinalities, negative
-property assertions and remaining datatype diagnostics are separate work.
+`cls-nothing2`, `prp-npa1`, `prp-npa2`, `cls-maxc1`, `cls-maxqc1` and `cls-maxqc2`.
+Each checked clause emits an identified non-RDF witness relation with documented
+ordered operands. Witnesses must never enter RDF output. The three cardinality
+clauses also read `OWL_ZERO_CARDINALITY_RELATION`: the literals with the value 0,
+which the adapter supplies. Consumers must explicitly opt into diagnostic semantics
+and bounded reporting; positive Datalog capability support alone does not certify
+inconsistency detection. Existing presets do not select these clauses. The clauses
+over lists (`eq-diff2`, `eq-diff3`, `prp-adp`, `cax-adc`) and the datatype check
+`dt-not-type` are separate work.
 
 `eq-diff1` joins matching explicit `owl:sameAs` and `owl:differentFrom` tuples.
 It assumes neither a unique-name policy nor host-value comparison. Equality
