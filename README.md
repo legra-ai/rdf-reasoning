@@ -455,8 +455,16 @@ clauses also read `OWL_ZERO_CARDINALITY_RELATION`: the literals with the value 0
 which the adapter supplies. Consumers must explicitly opt into diagnostic semantics
 and bounded reporting; positive Datalog capability support alone does not certify
 inconsistency detection. Existing presets do not select these clauses. The clauses
-over lists (`eq-diff2`, `eq-diff3`, `prp-adp`, `cax-adc`) and the datatype check
-`dt-not-type` are separate work.
+over lists (`eq-diff2`, `eq-diff3`, `prp-adp`, `cax-adc`) are in `OwlListRuleId`. The
+datatype check `dt-not-type` is separate work.
+
+`OwlListRuleId` has the twelve clauses with a `LIST` premise: `prp-spo2`, `prp-key`,
+`cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni` and the four above. The
+number of premises depends on the list, so `rules(length)` constructs the rules of a
+clause for lists of one length. `OwlCardinalityRuleId` has `cls-maxc2`, `cls-maxqc3` and
+`cls-maxqc4`, which read `OWL_ONE_CARDINALITY_RELATION`: the literals with the value 1.
+Presets select neither. See
+[the decision](docs/decisions/0040-owl-list-clauses-for-a-length.md).
 
 `eq-diff1` joins matching explicit `owl:sameAs` and `owl:differentFrom` tuples.
 It assumes neither a unique-name policy nor host-value comparison. Equality
