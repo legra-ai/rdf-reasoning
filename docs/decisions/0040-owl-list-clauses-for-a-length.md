@@ -25,7 +25,10 @@ the list triples written out as the recommendation does:
 - An empty list matches nothing, as in the recommendation, which numbers members from 1.
 - The last four conclude `false`. Their heads are diagnostic relations, as in
   [ADR 0014](0014-flat-owl-contradiction-witnesses.md).
-- The iterator makes one rule at a time. The caller bounds the length.
+- The iterator makes one rule at a time.
+- The shared model allows 1,024 premises in a rule. `longest()` is the number of members
+  that this leaves for a clause, and a longer list gives a typed error. An executor needs
+  a method of its own for such a list.
 
 `OwlCardinalityRuleId` adds the three clauses for a maximum cardinality of 1. They need no
 list. The literal 1 is a relation that the adapter supplies, as the literal 0 is in ADR

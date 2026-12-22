@@ -23,7 +23,10 @@ fn fact(row: Row) -> Fact {
     Fact::new(TRIPLE_RELATION, &terms.each_ref().map(String::as_str))
 }
 fn rules(clause: L, length: usize) -> Vec<Rule> {
-    clause.rules(NonZeroUsize::new(length).unwrap()).collect()
+    clause
+        .rules(NonZeroUsize::new(length).unwrap())
+        .unwrap()
+        .collect()
 }
 /// What the rules add to the input.
 fn derived(rules: &[Rule], input: &[Fact]) -> BTreeSet<Fact> {
@@ -252,6 +255,20 @@ fn the_number_of_rules_and_premises_follows_the_length() {
             }
             let program = Program { rules };
             program.validate().unwrap();
+        }
+    }
+}
+
+#[test]
+fn a_list_that_is_too_long_for_a_rule_is_an_error() {
+    for clause in L::ALL.iter().copied() {
+        let longest = NonZeroUsize::new(clause.longest()).unwrap();
+        let first = clause.rules(longest).unwrap().next().unwrap();
+        Program { rules: vec![first] }.validate().unwrap();
+        for length in [longest.checked_add(1).unwrap(), NonZeroUsize::MAX] {
+            let error = clause.rules(length).err().unwrap();
+            assert_eq!((error.clause, error.length), (clause, length.get()));
+            assert!(error.to_string().contains(clause.name()));
         }
     }
 }

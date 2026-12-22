@@ -29,7 +29,7 @@ pub use literal::{LITERAL_VALUE_RELATION, LiteralRuleId};
 pub use owl_axioms::OwlRlAxiomId;
 pub use owl_cardinality::{OWL_ONE_CARDINALITY_RELATION, OwlCardinalityRuleId};
 pub use owl_contradictions::{OWL_ZERO_CARDINALITY_RELATION, OwlContradictionRuleId};
-pub use owl_lists::OwlListRuleId;
+pub use owl_lists::{OwlListLengthError, OwlListRuleId};
 pub use owl_numeric::{OwlFiniteNumericValue, OwlNumericDatatype, OwlNumericValue};
 pub use owl_numeric_membership::{
     OWL_NUMERIC_MEMBER_RELATION, OWL_NUMERIC_NONMEMBER_RELATION,

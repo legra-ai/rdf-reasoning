@@ -1,7 +1,7 @@
 //! The OWL 2 RL/RDF clauses that read a list, for lists of a given length.
 use crate::rule::Pattern;
-use datalog_structural_model::{Atom, Literal, PredicateSymbol, Rule};
-use std::num::NonZeroUsize;
+use datalog_structural_model::{Atom, Literal, PredicateSymbol, Rule, ValidationLimits};
+use std::{error::Error, fmt, num::NonZeroUsize};
 
 /// The twelve clauses of OWL 2 RL/RDF Second Edition (2012) with a `LIST` premise.
 ///
@@ -46,6 +46,27 @@ pub enum OwlListRuleId {
     /// As [`Self::EqDiff2`] for `owl:distinctMembers`.
     EqDiff3,
 }
+
+/// A list has too many members for a rule of the shared Datalog model.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct OwlListLengthError {
+    /// The clause.
+    pub clause: OwlListRuleId,
+    /// The number of members.
+    pub length: usize,
+}
+impl fmt::Display for OwlListLengthError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} has rules for lists of at most {} members, not {}",
+            self.clause.name(),
+            self.clause.longest(),
+            self.length
+        )
+    }
+}
+impl Error for OwlListLengthError {}
 
 impl OwlListRuleId {
     /// All twelve clauses.
@@ -109,6 +130,21 @@ impl OwlListRuleId {
         }
     }
 
+    /// The most members of a list for which this clause has a rule. The shared Datalog
+    /// model limits the premises of one rule.
+    #[must_use]
+    pub const fn longest(self) -> usize {
+        // Premises whatever the length, and those for each member.
+        let (fixed, each) = match self {
+            Self::PrpSpo2 | Self::ClsInt1 => (1, 3),
+            Self::PrpKey => (3, 4),
+            Self::ClsInt2 | Self::ClsUni => (2, 2),
+            Self::ClsOo | Self::ScmInt | Self::ScmUni => (1, 2),
+            Self::PrpAdp | Self::CaxAdc => (4, 2),
+            Self::EqDiff2 | Self::EqDiff3 => (3, 2),
+        };
+        (ValidationLimits::STANDARD_BODY_LITERALS - fixed) / each
+    }
     /// Construct the checked rules of this clause for lists of `length` members.
     ///
     /// Three clauses have one rule, five one for each member and four one for each pair
@@ -118,8 +154,20 @@ impl OwlListRuleId {
     /// list, `?l1` to `?ln` are the cells of the list and `?m1` to `?mn` its members.
     /// The premises start with those that name the list, one for `owl:AllDifferent` and
     /// the like and one for the list itself, then come the `2n` triples of the list.
-    pub fn rules(self, length: NonZeroUsize) -> impl Iterator<Item = Rule> {
+    ///
+    /// # Errors
+    /// A list with more members than [`Self::longest`].
+    pub fn rules(
+        self,
+        length: NonZeroUsize,
+    ) -> Result<impl Iterator<Item = Rule>, OwlListLengthError> {
         let count = length.get();
+        if count > self.longest() {
+            return Err(OwlListLengthError {
+                clause: self,
+                length: count,
+            });
+        }
         let members = 1..=count;
         let (one, each, pairs) = match self {
             Self::PrpSpo2 | Self::PrpKey | Self::ClsInt1 => (1, 0, 0),
@@ -134,7 +182,7 @@ impl OwlListRuleId {
         let pairs = members.take(pairs);
         let pairs = pairs.flat_map(move |i| (i + 1..=count).map(move |j| (i, j)));
         let pairs = pairs.map(move |(i, j)| self.with_pair(count, i, j));
-        whole.chain(single).chain(pairs)
+        Ok(whole.chain(single).chain(pairs))
     }
 
     /// The premises that name a list, and those of the list itself.
