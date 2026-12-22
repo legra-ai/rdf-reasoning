@@ -25,7 +25,7 @@ mod rule;
 pub use list::{ListRuleId, RDF_LIST_MEMBER_RELATION};
 pub use literal::{LITERAL_VALUE_RELATION, LiteralRuleId};
 pub use owl_axioms::OwlRlAxiomId;
-pub use owl_contradictions::OwlContradictionRuleId;
+pub use owl_contradictions::{OWL_ZERO_CARDINALITY_RELATION, OwlContradictionRuleId};
 pub use owl_numeric::{OwlFiniteNumericValue, OwlNumericDatatype, OwlNumericValue};
 pub use owl_numeric_membership::{
     OWL_NUMERIC_MEMBER_RELATION, OWL_NUMERIC_NONMEMBER_RELATION,
