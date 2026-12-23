@@ -166,7 +166,7 @@ impl RdfSelectedDatatype {
         })
     }
 
-    fn numeric(datatype: X) -> Option<XsdNumericDatatype> {
+    pub(super) fn numeric(datatype: X) -> Option<XsdNumericDatatype> {
         XsdNumericDatatype::try_from_iri(datatype.iri()).ok()
     }
     fn string(datatype: X) -> Option<S> {
@@ -276,6 +276,13 @@ impl RdfSelectedValue {
         match datatype {
             RdfMappedDatatype::Default(datatype) => self.is_member_of_default(datatype),
             RdfMappedDatatype::Selected(datatype) => self.is_member_of(datatype),
+        }
+    }
+
+    pub(super) const fn as_number(&self) -> Option<&XsdNumericValue> {
+        match &self.0 {
+            Inner::Numeric(value) => Some(value),
+            _ => None,
         }
     }
 

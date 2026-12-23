@@ -381,6 +381,30 @@ reports one member typed by two datatypes with disjoint value spaces, including
 disjoint integer ranges. See [the selected datatype catalogue
 decision](docs/decisions/0038-selected-datatype-catalogue.md).
 
+`NumericIdentityPolicy` selects which numbers are the same number: `xsd-strict` (same value
+and written datatype), `xsd-value-spaces` (the identity of XSD 1.1) or `exact-number` (same
+exact value in any datatype). `RdfSelectedValue::into_identity` applies one:
+
+```rust
+use rdf_reasoning::{NumericIdentityPolicy as Policy, RdfSelectedDatatype as Datatype};
+
+let same = |policy: Policy| {
+    let [left, right] = [("integer", "1"), ("double", "1.0")].map(|(name, lexical)| {
+        let iri = format!("http://www.w3.org/2001/XMLSchema#{name}");
+        let datatype = Datatype::from_iri(&iri).expect("a datatype of the catalogue");
+        let value = datatype.interpret(lexical).expect("a valid number");
+        value.into_identity(datatype, policy)
+    });
+    left == right
+};
+assert_eq!(Policy::ALL.map(same), [false, false, true]);
+```
+
+The policy is only about numbers, and there is no default. `NumericIdentityCase::ALL` has
+pairs of numbers with the answer of each policy, for products that compare numbers with
+code of their own. See [the decision on equal
+numbers](docs/decisions/0041-numeric-identity-policies.md).
+
 `Rdf12OccurrenceRuleId` supplies the RDF 1.2 occurrence-based `rdfD2` and `rdfs4`
 definitions independently of the restricted presets. The trusted auxiliary
 `RDF12_APPEARING_TRIPLE_RELATION(s, p, o)` includes selected source triples and
@@ -645,6 +669,13 @@ This is not the complete OWL datatype map: non-decimal rationals and irrational
 reals are not constructed, and other datatype domains and general facets remain separate work. Integer/decimal lexical interpretation
 and fixed derived integer ranges are supported below. Existing presets and Python compatibility keys are unaffected.
 See [the numeric domain decision](docs/decisions/0007-numeric-domain-membership.md).
+
+## The dt-eq and dt-diff clauses
+
+`OwlDatatypeRuleId` has `dt-eq` and `dt-diff` of OWL 2 RL for literals of every datatype.
+Supply `OWL_LITERAL_VALUE_RELATION(literal, value)` with one value for literals that have
+the same `RdfValueIdentity`, and leave out those without a known value. See [the decision on
+equal numbers](docs/decisions/0041-numeric-identity-policies.md).
 
 ## Numeric dt-eq and dt-diff clauses
 
