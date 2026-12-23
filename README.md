@@ -178,7 +178,6 @@ assert_eq!(program.rules.len(), 18);
 | `rdfs-plus-core` | `rdfs-core` plus `prp-symp`, `prp-trp`, `prp-inv1`, `prp-inv2` |
 | `rdfs-owl2-rl-relational-core` | All 60 positive flat clauses in `RuleId::ALL` |
 | `rdfs-owl2-rl-relational-core-without-owl-equality-rules` | The relational core without its ten dedicated OWL equality clauses |
-
 | `owl2-rl` | `rdfs`, the four families of ground facts of OWL 2 RL, all 60 flat clauses, 3 cardinality clauses and 12 that find a contradiction |
 
 These are explicitly restricted rule presets. The `rdfs-core` and `rdfs-plus-core`
