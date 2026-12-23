@@ -72,7 +72,8 @@ impl RdfMappedDatatypeSet {
     ///
     /// Pairwise overlap is sufficient: integer datatypes are intervals, the
     /// string-derived datatypes form a chain, `dateTimeStamp` is inside
-    /// `dateTime`, and the three duration datatypes share the zero duration.
+    /// `dateTime`, the three duration datatypes share the zero duration, and
+    /// `rdf:PlainLiteral` contains every datatype that it overlaps.
     /// The empty set has a common value.
     #[must_use]
     pub fn has_common_value(self) -> bool {
@@ -128,7 +129,7 @@ impl Serialize for RdfMappedDatatypeSet {
 }
 impl<'de> Deserialize<'de> for RdfMappedDatatypeSet {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        // bounded: the catalogue has 43 datatypes; duplicates are rejected below.
+        // bounded: the catalogue has 44 datatypes; duplicates are rejected below.
         let members = Vec::<RdfMappedDatatype>::deserialize(deserializer)?;
         let mut set = Self::EMPTY;
         for datatype in members {

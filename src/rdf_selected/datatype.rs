@@ -1,4 +1,4 @@
-//! Exact selectors: every RDF-compatible XSD datatype, `rdf:XMLLiteral` and `rdf:JSON`.
+//! Exact selectors: every RDF-compatible XSD datatype and the optional RDF datatypes.
 use crate::XsdDatatype;
 
 /// One explicitly selectable datatype outside the mandatory RDF 1.2 datatype map.
@@ -6,7 +6,8 @@ use crate::XsdDatatype;
 /// The selectable XSD datatypes are the RDF 1.2 Semantics list of XSD 1.1
 /// datatypes usable in D-entailment, except `xsd:string`, which the mandatory
 /// map already recognizes. `rdf:XMLLiteral` and `rdf:JSON` are the optional RDF
-/// datatypes. Encountering one of these IRIs in a graph never selects it; a
+/// datatypes. `rdf:PlainLiteral` is not in RDF 1.2 Semantics; the datatype map of
+/// OWL 2 RL has it. Encountering one of these IRIs in a graph never selects it; a
 /// caller passes the selection explicitly. Serde uses the exact datatype IRI.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum RdfSelectedDatatype {
@@ -16,6 +17,8 @@ pub enum RdfSelectedDatatype {
     XmlLiteral,
     /// `rdf:JSON`, whose values are RDF 1.2 JSON values.
     Json,
+    /// `rdf:PlainLiteral`, whose values are those of `xsd:string` and `rdf:langString`.
+    PlainLiteral,
 }
 
 impl RdfSelectedDatatype {
@@ -24,9 +27,12 @@ impl RdfSelectedDatatype {
         "http://www.w3.org/1999/02/22-rdf-syntax-ns#XMLLiteral";
     /// The exact IRI of `rdf:JSON`.
     pub const JSON_IRI: &'static str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON";
+    /// The exact IRI of `rdf:PlainLiteral`.
+    pub const PLAIN_LITERAL_IRI: &'static str =
+        "http://www.w3.org/1999/02/22-rdf-syntax-ns#PlainLiteral";
 
     /// Every selectable datatype in stable catalogue order.
-    pub const ALL: [Self; 40] = [
+    pub const ALL: [Self; 41] = [
         Self::Xsd(XsdDatatype::Decimal),
         Self::Xsd(XsdDatatype::Integer),
         Self::Xsd(XsdDatatype::Float),
@@ -67,6 +73,7 @@ impl RdfSelectedDatatype {
         Self::Xsd(XsdDatatype::AnyUri),
         Self::XmlLiteral,
         Self::Json,
+        Self::PlainLiteral,
     ];
 
     /// Select an XSD datatype; `xsd:string` is mandatory and not selectable.
@@ -88,6 +95,7 @@ impl RdfSelectedDatatype {
             Self::Xsd(datatype) => datatype.iri(),
             Self::XmlLiteral => Self::XML_LITERAL_IRI,
             Self::Json => Self::JSON_IRI,
+            Self::PlainLiteral => Self::PLAIN_LITERAL_IRI,
         }
     }
 
@@ -101,6 +109,7 @@ impl RdfSelectedDatatype {
             }
             Self::XmlLiteral => "rdf-XMLLiteral",
             Self::Json => "rdf-JSON",
+            Self::PlainLiteral => "rdf-PlainLiteral",
         }
     }
 

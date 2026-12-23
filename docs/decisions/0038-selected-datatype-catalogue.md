@@ -4,8 +4,9 @@
 [default recognition map](0016-rdf12-default-datatypes.md): each XSD 1.1
 datatype that [RDF 1.2 Semantics](https://www.w3.org/TR/rdf12-semantics/#datatypes)
 lists as usable in D-entailment, except the mandatory `xsd:string`, plus the
-optional RDF datatypes `rdf:XMLLiteral` and `rdf:JSON`. That is 38 XSD
-datatypes and two RDF datatypes. Selection is by exact IRI. Encountering an IRI
+optional RDF datatypes `rdf:XMLLiteral` and `rdf:JSON`. It also has
+`rdf:PlainLiteral`, which RDF 1.2 does not list, but the datatype map of OWL 2 RL
+does. That is 38 XSD datatypes and three RDF datatypes. Selection is by exact IRI. Encountering an IRI
 in a graph, or a graph declaring it an `rdfs:Datatype`, never selects it. Serde
 transports the IRI. This catalogue replaces the per-family numeric and
 XMLLiteral ids of ADRs 0036 and 0037.
@@ -42,14 +43,31 @@ literal's own datatype, for example `"1"^^xsd:integer` in `xsd:byte`, the zero
 duration in both `yearMonthDuration` and `dayTimeDuration`, and a timezoned
 `dateTime` in `dateTimeStamp`.
 
+### rdf:PlainLiteral
+
+The [value space](https://www.w3.org/TR/2012/REC-rdf-plain-literal-20121211/) of
+`rdf:PlainLiteral` has all strings, and all pairs of a string and a language tag. So it
+contains `xsd:string` and `rdf:langString`, and `RdfValueSpace::PlainLiteral` is the one
+space that overlaps another, `String`.
+
+- A lexical form ends in `@` with a language tag or nothing after it: `"a@en"` is the value
+  of `"a"@en`, and `"a@"` is that of `"a"`. Without an `@`, or with a malformed tag, it is
+  ill-typed. Tags are compared without case.
+- `RdfSelectedValue::interpret_language_string` gives the value of a literal of the
+  mandatory `rdf:langString` in the same space.
+- `rdf:dirLangString` is disjoint from it. Its values are a string, a language tag and a
+  base direction. The definition of `rdf:PlainLiteral` has only strings and pairs, and to
+  leave out the direction would make two different values equal.
+
 ## Relations and clauses
 
 `is_disjoint_from` is exact: distinct primitives are disjoint, integer
 datatypes are disjoint exactly when their bounds do not overlap
 (`negativeInteger`/`nonNegativeInteger`), and string, duration and dateTime
 siblings always overlap. `is_disjoint_from_default` reports overlap only between
-the string-derived datatypes and `xsd:string`; every selected datatype is
-disjoint from `rdf:langString` and `rdf:dirLangString`. `is_subset_of` follows
+the string-derived datatypes and `xsd:string`, and between `rdf:PlainLiteral` and both
+`xsd:string` and `rdf:langString`; every other selected datatype is disjoint from
+`rdf:langString`, and every one from `rdf:dirLangString`. `is_subset_of` follows
 the derivation hierarchy, integer bounds and the lexical patterns giving
 `language` ⊆ `NCName` ⊆ `Name` ⊆ `NMTOKEN` ⊆ `token`. `has_finite_value_space`
 marks `boolean`, the bounded integer datatypes, `float`, `double`, `gMonth`,
@@ -81,8 +99,9 @@ selected datatypes: a map, the datatypes typing one resource, or the profile of
 a value (`RdfSelectedValue::profile`, the mapped datatypes containing it).
 `has_common_value` tests whether the members share a value. Pairwise overlap
 suffices, because integer datatypes are intervals, the string-derived datatypes
-form a chain, `dateTimeStamp` lies inside `dateTime`, and the three duration
-datatypes share the zero duration.
+form a chain, `dateTimeStamp` lies inside `dateTime`, the three duration
+datatypes share the zero duration, and `rdf:PlainLiteral` contains every datatype
+that it overlaps.
 
 `regions()` partitions the values of a map by profile. Each `RdfValueRegion`
 holds the values typed by exactly its profile, and its `RdfValueCapacity`

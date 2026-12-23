@@ -413,14 +413,19 @@ fn identities_and_checked_clauses_survive_nested_transport() {
     }
     assert!(serde_json::from_str::<C>("\"unknown\"").is_err());
     assert!(serde_json::from_str::<C>("{\"eq-diff1\":{\"extra\":true}}").is_err());
+    // Only `owl2-rl` finds contradictions, and concludes them in relations of their own.
     for preset in Preset::ALL {
-        assert!(preset.program().rules.iter().all(|rule| {
-            rule.head
-                .as_atom()
-                .expect("single-atom head")
-                .predicate
-                .as_str()
-                == TRIPLE_RELATION
-        }));
+        let program = preset.program();
+        let heads = program.rules.iter().map(|rule| {
+            let head = rule.head.as_atom().expect("single-atom head");
+            head.predicate.as_str()
+        });
+        let others: Vec<_> = heads.filter(|head| *head != TRIPLE_RELATION).collect();
+        let witnesses = C::ALL.iter().map(|rule| rule.witness_relation());
+        if *preset == Preset::Owl2Rl {
+            assert!(others.into_iter().eq(witnesses));
+        } else {
+            assert!(others.is_empty());
+        }
     }
 }

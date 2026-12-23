@@ -1,5 +1,7 @@
 //! Value identities of selectable datatypes, compared within one primitive space.
-use super::{RdfMappedDatatype, RdfSelectedDatatype, RdfValueSpace};
+use super::{
+    RdfMappedDatatype, RdfSelectedDatatype, RdfValueSpace, language_string::LanguageString,
+};
 use crate::{
     Rdf12Datatype, RdfJsonError, RdfJsonValue, RdfXmlLiteralError, RdfXmlLiteralValue,
     XsdAnyUriValue, XsdBase64BinaryValue, XsdBooleanValue, XsdCalendarDatatype as C,
@@ -19,6 +21,9 @@ pub enum RdfSelectedValueError {
     XmlLiteral(RdfXmlLiteralError),
     /// The JSON mapping refused the content or a resource bound.
     Json(RdfJsonError),
+    /// Text of `rdf:PlainLiteral` does not end in `@` with a language tag or nothing
+    /// after it, or a language tag is malformed.
+    LanguageTag,
 }
 impl RdfSelectedValueError {
     /// Whether the lexical form is outside the lexical space, so the literal is ill-typed.
@@ -45,6 +50,7 @@ impl RdfSelectedValueError {
             ),
             Self::XmlLiteral(error) => matches!(error, RdfXmlLiteralError::InvalidLexical),
             Self::Json(error) => matches!(error, RdfJsonError::InvalidLexical),
+            Self::LanguageTag => true,
         }
     }
 }
@@ -54,6 +60,7 @@ impl fmt::Display for RdfSelectedValueError {
             Self::Xsd(error) => error.fmt(f),
             Self::XmlLiteral(error) => error.fmt(f),
             Self::Json(error) => error.fmt(f),
+            Self::LanguageTag => f.write_str("missing or malformed language tag"),
         }
     }
 }
@@ -63,6 +70,7 @@ impl Error for RdfSelectedValueError {
             Self::Xsd(error) => Some(error),
             Self::XmlLiteral(error) => Some(error),
             Self::Json(error) => Some(error),
+            Self::LanguageTag => None,
         }
     }
 }
@@ -80,6 +88,7 @@ enum Inner {
     Duration(XsdDurationValue),
     XmlLiteral(RdfXmlLiteralValue),
     Json(RdfJsonValue),
+    LanguageString(LanguageString),
 }
 
 /// The value a valid literal of a selectable datatype denotes.
@@ -88,7 +97,9 @@ enum Inner {
 /// values of distinct primitive spaces are never equal. Derived datatypes share
 /// their primitive's identities: `"01"^^xsd:byte` equals `"1"^^xsd:integer`,
 /// `"P1Y"^^xsd:yearMonthDuration` equals `"P12M"^^xsd:duration` and
-/// `"a"^^xsd:token` equals `"a"^^xsd:string`. Calendar identity keeps the
+/// `"a"^^xsd:token` equals `"a"^^xsd:string`. `"a@"^^rdf:PlainLiteral` equals the
+/// latter too, and `"a@en"^^rdf:PlainLiteral` equals `"a"@en`, in which the case of
+/// the tag does not matter. Calendar identity keeps the
 /// timezone offset: `12:00:00Z` and `13:00:00+01:00` are equal instants but not
 /// identical values, and a value without a timezone is never identical to one
 /// with a timezone. Float and double keep signed zeros and one NaN each.
@@ -111,6 +122,7 @@ impl RdfSelectedDatatype {
             Self::Json => RdfJsonValue::parse_lexical(lexical)
                 .map(Inner::Json)
                 .map_err(RdfSelectedValueError::Json)?,
+            Self::PlainLiteral => return RdfSelectedValue::interpret_plain(lexical),
             Self::Xsd(datatype) => {
                 if let Some(numeric) = Self::numeric(datatype) {
                     numeric
@@ -204,6 +216,32 @@ impl RdfSelectedValue {
             .map_err(|e| RdfSelectedValueError::Xsd(XsdInterpretationError::String(e)))
     }
 
+    /// The value of a literal of the mandatory `rdf:langString`, sharing the space of
+    /// `rdf:PlainLiteral`. Text with a base direction has no such value.
+    ///
+    /// # Errors
+    /// The language tag is malformed.
+    pub fn interpret_language_string(
+        text: &str,
+        language: &str,
+    ) -> Result<Self, RdfSelectedValueError> {
+        LanguageString::try_new(text, language)
+            .map(|value| Self(Inner::LanguageString(value)))
+            .ok_or(RdfSelectedValueError::LanguageTag)
+    }
+
+    // The part after the last `@` is a language tag or empty.
+    fn interpret_plain(lexical: &str) -> Result<Self, RdfSelectedValueError> {
+        let (text, language) = lexical
+            .rsplit_once('@')
+            .ok_or(RdfSelectedValueError::LanguageTag)?;
+        let string = Self::interpret_string(text)?;
+        if language.is_empty() {
+            return Ok(string);
+        }
+        Self::interpret_language_string(text, language)
+    }
+
     /// The primitive value space containing this value.
     #[must_use]
     pub fn value_space(&self) -> RdfValueSpace {
@@ -226,6 +264,7 @@ impl RdfSelectedValue {
             Inner::Duration(_) => RdfValueSpace::Duration,
             Inner::XmlLiteral(_) => RdfValueSpace::XmlLiteral,
             Inner::Json(_) => RdfValueSpace::Json,
+            Inner::LanguageString(_) => RdfValueSpace::PlainLiteral,
         }
     }
 
@@ -236,6 +275,11 @@ impl RdfSelectedValue {
     /// `xsd:yearMonthDuration`, and a timezoned `dateTime` of `dateTimeStamp`.
     #[must_use]
     pub fn is_member_of(&self, datatype: RdfSelectedDatatype) -> bool {
+        if datatype == RdfSelectedDatatype::PlainLiteral {
+            return Rdf12Datatype::ALL
+                .iter()
+                .any(|datatype| self.is_member_of_default(*datatype));
+        }
         if self.value_space() != datatype.value_space() {
             return false;
         }
@@ -263,11 +307,16 @@ impl RdfSelectedValue {
 
     /// Whether this value is in the value space of a mandatory datatype.
     ///
-    /// Only string-space values are members of `xsd:string`; no selected value
-    /// is a language-tagged string.
+    /// Only string-space values are members of `xsd:string`, and only those of
+    /// `rdf:PlainLiteral` with a language tag are members of `rdf:langString`. No
+    /// value here has a base direction.
     #[must_use]
     pub fn is_member_of_default(&self, datatype: Rdf12Datatype) -> bool {
-        datatype == Rdf12Datatype::String && self.value_space() == RdfValueSpace::String
+        match datatype {
+            Rdf12Datatype::String => self.value_space() == RdfValueSpace::String,
+            Rdf12Datatype::LangString => self.value_space() == RdfValueSpace::PlainLiteral,
+            Rdf12Datatype::DirLangString => false,
+        }
     }
 
     /// Whether this value is in the value space of a mandatory or selected datatype.
