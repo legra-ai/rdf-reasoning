@@ -1,6 +1,6 @@
 [package]
 name = "rdf-reasoning"
-version = "2.23.27"
+version = "2.23.28"
 description = "Portable RDF reasoning rules and explicit entailment preset contracts"
 authors = ["Jacobus Geluk <jacobus.geluk@dataroad.com>"]
 edition = "2024"
