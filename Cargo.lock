@@ -621,9 +621,9 @@ dependencies = [
 
 [[package]]
 name = "xsd-datatypes"
-version = "0.1.0-alpha.7"
+version = "0.1.0-alpha.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e6324ce078cd3bc05fc6d1bff9fcb444393733da954b917c2ac9f0ef2c7513e"
+checksum = "86b15a3b099c2f074b34f7a26cd8949e831bc0f3ce3080ca4330919e7f16cb40"
 dependencies = [
  "num-bigint",
  "rhusky",

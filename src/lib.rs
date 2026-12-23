@@ -5,6 +5,7 @@ mod literal;
 mod owl_axioms;
 mod owl_cardinality;
 mod owl_contradictions;
+mod owl_datatype_rules;
 mod owl_lists;
 mod owl_numeric;
 mod owl_numeric_membership;
@@ -29,6 +30,7 @@ pub use literal::{LITERAL_VALUE_RELATION, LiteralRuleId};
 pub use owl_axioms::OwlRlAxiomId;
 pub use owl_cardinality::{OWL_ONE_CARDINALITY_RELATION, OwlCardinalityRuleId};
 pub use owl_contradictions::{OWL_ZERO_CARDINALITY_RELATION, OwlContradictionRuleId};
+pub use owl_datatype_rules::{OWL_LITERAL_VALUE_RELATION, OwlDatatypeRuleId};
 pub use owl_lists::{OwlListLengthError, OwlListRuleId};
 pub use owl_numeric::{OwlFiniteNumericValue, OwlNumericDatatype, OwlNumericValue};
 pub use owl_numeric_membership::{
@@ -130,9 +132,10 @@ mod xsd_dispatch_tests;
 
 mod rdf_selected;
 pub use rdf_selected::{
-    RdfDatatypeIntersection, RdfMappedDatatype, RdfMappedDatatypeSet, RdfSelectedDatatype,
-    RdfSelectedDatatypeConflictId, RdfSelectedValue, RdfSelectedValueError, RdfValueCapacity,
-    RdfValueRegion, RdfValueSpace,
+    NumericIdentityCase, NumericIdentityPolicy, RdfDatatypeIntersection, RdfMappedDatatype,
+    RdfMappedDatatypeSet, RdfSelectedDatatype, RdfSelectedDatatypeConflictId, RdfSelectedValue,
+    RdfSelectedValueError, RdfValueCapacity, RdfValueIdentity, RdfValueRegion, RdfValueSpace,
+    UnknownNumericIdentityPolicy,
 };
 #[cfg(test)]
 mod rdf_selected_tests;
