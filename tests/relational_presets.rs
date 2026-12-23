@@ -79,7 +79,12 @@ fn restricted_selectors_are_exact_and_do_not_alias_complete_profiles() {
             format!("\"{name}\"")
         );
     }
-    for name in ["owl2-rl", "owl-horst", "owl2-rl-no-sameas", "owlrl-7.6.2"] {
+    for name in [
+        "owl2-rl-core",
+        "owl-horst",
+        "owl2-rl-no-sameas",
+        "owlrl-7.6.2",
+    ] {
         assert!(name.parse::<Preset>().is_err());
     }
 }

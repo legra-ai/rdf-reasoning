@@ -13,13 +13,14 @@ fn value(x: X, lexical: &str) -> crate::RdfSelectedValue {
 
 #[test]
 fn catalogue_covers_every_rdf_compatible_xsd_datatype_except_mandatory_string() {
-    assert_eq!(D::ALL.len(), X::ALL.len() + 1);
+    assert_eq!(D::ALL.len(), X::ALL.len() + 2);
     assert_eq!(D::from_xsd(X::String), None);
     for x in X::ALL.into_iter().filter(|x| *x != X::String) {
         assert_eq!(D::from_iri(x.iri()), Some(D::Xsd(x)));
     }
     assert_eq!(D::from_iri(D::JSON_IRI), Some(D::Json));
     assert_eq!(D::from_iri(D::XML_LITERAL_IRI), Some(D::XmlLiteral));
+    assert_eq!(D::from_iri(D::PLAIN_LITERAL_IRI), Some(D::PlainLiteral));
     assert_eq!(D::from_iri("http://www.w3.org/2001/XMLSchema#string"), None);
     for datatype in D::ALL {
         let text = serde_json::to_string(&datatype).unwrap();

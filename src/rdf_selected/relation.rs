@@ -9,7 +9,8 @@ use crate::{Rdf12Datatype, XsdDatatype as X};
 /// `anyURI` characters). Derived datatypes share their primitive's values:
 /// `"1"^^xsd:byte` and `"1.0"^^xsd:decimal` denote one value. `rdf:XMLLiteral`
 /// and `rdf:JSON` values are disjoint from every XSD space and from the
-/// language-tagged spaces of the mandatory map.
+/// language-tagged spaces of the mandatory map. Only [`Self::PlainLiteral`] overlaps
+/// another space: it contains [`Self::String`].
 #[derive(
     Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize,
 )]
@@ -53,6 +54,9 @@ pub enum RdfValueSpace {
     XmlLiteral,
     /// RDF 1.2 JSON values of `rdf:JSON`.
     Json,
+    /// Strings, and strings with a language tag. Of a value, that it has a tag:
+    /// one without is in [`Self::String`].
+    PlainLiteral,
 }
 
 // Inclusive integer bounds; `None` is unbounded.
@@ -66,6 +70,7 @@ impl RdfSelectedDatatype {
         match self {
             Self::XmlLiteral => S::XmlLiteral,
             Self::Json => S::Json,
+            Self::PlainLiteral => S::PlainLiteral,
             Self::Xsd(datatype) => match datatype {
                 X::Float => S::Float,
                 X::Double => S::Double,
@@ -128,7 +133,7 @@ impl RdfSelectedDatatype {
     #[must_use]
     pub fn is_disjoint_from(self, other: Self) -> bool {
         if self.value_space() != other.value_space() {
-            return true;
+            return !(self.has_strings() && other.has_strings());
         }
         match (self.integer_bounds(), other.integer_bounds()) {
             (Some((a_min, a_max)), Some((b_min, b_max))) => {
@@ -140,10 +145,24 @@ impl RdfSelectedDatatype {
 
     /// Whether no value belongs to both this and a mandatory datatype.
     ///
-    /// Only the string-derived datatypes share values, with `xsd:string`.
+    /// The string-derived datatypes share values with `xsd:string`, and
+    /// `rdf:PlainLiteral` with both `xsd:string` and `rdf:langString`. It has no
+    /// strings with a base direction, which are not among its values.
     #[must_use]
     pub fn is_disjoint_from_default(self, datatype: Rdf12Datatype) -> bool {
-        !(datatype == Rdf12Datatype::String && self.value_space() == RdfValueSpace::String)
+        match datatype {
+            Rdf12Datatype::String => !self.has_strings(),
+            Rdf12Datatype::LangString => self != Self::PlainLiteral,
+            Rdf12Datatype::DirLangString => true,
+        }
+    }
+
+    /// Whether some value is a string without a language tag.
+    const fn has_strings(self) -> bool {
+        matches!(
+            self.value_space(),
+            RdfValueSpace::String | RdfValueSpace::PlainLiteral
+        )
     }
 
     /// Whether every value of this datatype is a value of `other`.
@@ -157,7 +176,7 @@ impl RdfSelectedDatatype {
             return true;
         }
         if self.value_space() != other.value_space() {
-            return false;
+            return other == Self::PlainLiteral && self.has_strings();
         }
         if let (Some((a_min, a_max)), Some((b_min, b_max))) =
             (self.integer_bounds(), other.integer_bounds())
@@ -181,7 +200,7 @@ impl RdfSelectedDatatype {
     /// Whether every value of this datatype is a value of a mandatory datatype.
     #[must_use]
     pub fn is_subset_of_default(self, datatype: Rdf12Datatype) -> bool {
-        !self.is_disjoint_from_default(datatype)
+        datatype == Rdf12Datatype::String && self.value_space() == RdfValueSpace::String
     }
 
     // `a < b` for an upper bound `a` and a lower bound `b`.

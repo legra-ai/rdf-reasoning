@@ -3,6 +3,7 @@ mod conflict;
 mod datatype;
 mod identity;
 mod identity_cases;
+mod language_string;
 mod region;
 mod relation;
 mod rule;

@@ -1,6 +1,9 @@
 //! Preset identity, exact coverage and serialization contracts.
 
-use rdf_reasoning::{Exclusion, Preset, Rdf12AxiomId, Rdf12ContainerProperty, RuleId};
+use rdf_reasoning::{
+    Exclusion, OwlCardinalityRuleId, OwlContradictionRuleId, OwlRlAxiomId, Preset, Rdf12AxiomId,
+    Rdf12ContainerProperty, RuleId,
+};
 
 #[test]
 fn exact_catalogue_and_exclusions() {
@@ -38,11 +41,43 @@ fn the_rdfs_preset_states_the_finite_axioms() {
     }
 }
 
+// OWL 2 RL is RDFS, and every clause of OWL 2 RL that a finite program can have.
+#[test]
+fn the_owl2_rl_preset_states_all_clauses_but_those_about_lists_and_datatypes() {
+    assert_eq!("owl2-rl".parse(), Ok(Preset::Owl2Rl));
+    assert_eq!(Preset::Owl2Rl.name(), "owl2-rl");
+    assert_eq!(Preset::Owl2Rl.owl_axioms(), OwlRlAxiomId::ALL);
+    assert!(Preset::Rdfs.owl_axioms().is_empty());
+    let program = Preset::Owl2Rl.program();
+    let stated = |rule| program.rules.iter().filter(|known| **known == rule).count();
+    let clauses = RuleId::ALL.iter().map(|id| id.definition());
+    let clauses = clauses
+        .chain(OwlCardinalityRuleId::ALL.iter().map(|id| id.definition()))
+        .chain(OwlContradictionRuleId::ALL.iter().map(|id| id.definition()))
+        .chain(OwlRlAxiomId::ALL.iter().flat_map(|id| id.definitions()))
+        .chain(Preset::Rdfs.program().rules);
+    for clause in clauses {
+        assert_eq!(stated(clause.clone()), 1, "{clause:?}");
+    }
+    let excluded = Preset::Owl2Rl.exclusions();
+    assert!(excluded.contains(&Exclusion::ListRules));
+    assert!(excluded.contains(&Exclusion::DatatypeSemantics));
+    for included in [
+        Exclusion::AxiomaticTriples,
+        Exclusion::Equality,
+        Exclusion::CardinalityRules,
+        Exclusion::InconsistencyChecks,
+    ] {
+        assert!(!excluded.contains(&included), "{included:?}");
+    }
+}
+
 #[test]
 fn reject_unimplemented_standard_and_vendor_names() {
     for name in [
         "RDFS",
-        "owl2-rl",
+        "owl-rl",
+        "owl2-rl-core",
         "owl-horst",
         "graphdb-11.3-owl-horst",
         "rdfs-core,off",
@@ -56,14 +91,20 @@ fn checked_positive_datalog_for_every_preset() {
     for preset in Preset::ALL {
         let program = preset.program();
         let axioms = program.rules.iter().filter(|rule| rule.body.is_empty());
-        assert_eq!(axioms.count(), if *preset == Preset::Rdfs { 57 } else { 0 });
+        let (stated, others) = match preset {
+            Preset::Rdfs => (57, 0),
+            // `xsd:string` is a datatype of both, and the clauses are not all flat.
+            Preset::Owl2Rl => (57 + 43 - 1, 3 + 12),
+            _ => (0, 0),
+        };
+        assert_eq!(axioms.count(), stated);
         assert_eq!(
             program
                 .rules
                 .iter()
                 .filter(|rule| !rule.body.is_empty())
                 .count(),
-            preset.rules().len()
+            preset.rules().len() + others
         );
         program
             .validate_for(&datalog_structural_model::DatalogProfile::positive())

@@ -245,6 +245,9 @@ impl Class {
                 return matches!(self, Self::Space(RdfValueSpace::XmlLiteral));
             }
             RdfSelectedDatatype::Json => return matches!(self, Self::Space(RdfValueSpace::Json)),
+            RdfSelectedDatatype::PlainLiteral => {
+                return matches!(self, Self::LangString | Self::String(_));
+            }
         };
         match self {
             Self::LangString | Self::DirLangString => false,

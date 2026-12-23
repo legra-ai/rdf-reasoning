@@ -179,6 +179,8 @@ assert_eq!(program.rules.len(), 18);
 | `rdfs-owl2-rl-relational-core` | All 60 positive flat clauses in `RuleId::ALL` |
 | `rdfs-owl2-rl-relational-core-without-owl-equality-rules` | The relational core without its ten dedicated OWL equality clauses |
 
+| `owl2-rl` | `rdfs`, the four families of ground facts of OWL 2 RL, all 60 flat clauses, 3 cardinality clauses and 12 that find a contradiction |
+
 These are explicitly restricted rule presets. The `rdfs-core` and `rdfs-plus-core`
 presets omit axiomatic
 triples, datatype recognition/value reasoning/ill-typed literal checks, automatic
@@ -194,6 +196,11 @@ nonempty classes and typing inside triple terms. The clauses for these are
 elsewhere in this crate; see
 [ADR 0039](docs/decisions/0039-rdfs-closure-preset.md).
 
+`owl2-rl` is the part of OWL 2 RL, with RDFS, that a finite program can state. Its
+exclusions name what an executor adds: the clauses about lists, which depend on the length
+of the list, datatype semantics, and what `rdfs` leaves out. This crate defines these too;
+see [ADR 0042](docs/decisions/0042-owl2-rl-preset.md).
+
 `rdfs-subclass` is the deliberately narrower contract requested by the initial
 inference-engine consumer. It selects only the two shared definitions above,
 excluding all other RDF/RDFS clauses and OWL-specific rules as well as axioms,
@@ -208,8 +215,8 @@ someValuesFrom/allValuesFrom/hasValue restrictions, equivalent-class membership
 and flat schema consequences. Multi-conclusion standard rules have individually
 identified clauses. Every entry has an independent consequence fixture and
 JSON/Postcard round-trip coverage. These additional entries do not change the
-initial presets or establish complete OWL 2 RL support: lists, cardinalities,
-datatype semantics, axioms and inconsistency checks remain separate work.
+initial presets. Lists, cardinalities, datatype semantics, axioms and
+inconsistency checks have catalogues of their own.
 
 The relational presets also omit automatic container-vocabulary seeding and
 simple-entailment checking. The equality-free flavour excludes reflexivity,
@@ -228,11 +235,11 @@ explicit exact-term inequality guards; standard presets never select them
 implicitly. This is partial reference-clause coverage, not a full Python
 compatibility preset or a promise about callback/witness order.
 
-`rdfs`, `owl2-rl`, `owl-horst` and vendor names are rejected. Full RDFS, OWL 2
-RL/RDF, precisely defined Horst variants and Python reference closure options
-remain further work. Neither core preset is a GraphDB compatibility claim;
-`rdfs-plus-core` specifies just the listed property rules. No standard profile
-name is accepted as an alias for a restricted implementation.
+`owl-horst` and vendor names are rejected. Precisely defined Horst variants and
+Python reference closure options remain further work. Neither core preset is a GraphDB compatibility claim;
+`rdfs-plus-core` specifies just the listed property rules. `rdfs` and
+`owl2-rl` are the names of standards, and their exclusions say what the program
+alone does not do.
 
 The RDFS structural clauses follow the entailment patterns in
 [RDF 1.1 Semantics](https://www.w3.org/TR/rdf11-mt/#patterns-of-rdfs-entailment).
@@ -372,7 +379,7 @@ decision](docs/decisions/0017-rdf12-generalized-literal-typing.md).
 
 `RdfSelectedDatatype` adds opt-in recognition of every XSD 1.1 datatype usable
 in RDF 1.2 D-entailment (except the mandatory `xsd:string`), `rdf:XMLLiteral`
-and `rdf:JSON` on top of the default map. Each supplies GrdfD1 typing, datatype
+and `rdf:JSON`, and the `rdf:PlainLiteral` of OWL 2 RL, on top of the default map. Each supplies GrdfD1 typing, datatype
 class axioms and its lexical-to-value mapping; `RdfSelectedValue` compares
 values by XSD 1.1 identity (derived datatypes share their primitive's values,
 primitive spaces are disjoint, calendar identity keeps timezone offsets) and
@@ -527,7 +534,7 @@ that its engine implements the required Datalog operations and RDF term domain.
 The generated program's `required_capabilities()` describes language syntax;
 it does not certify those adapter semantics.
 
-Only finite rule metadata is allocated: at most 60 clauses per built-in preset
+Only finite rule metadata is allocated: at most 75 clauses and 99 axioms per built-in preset
 and eight separately identified reference clauses. There is no
 graph-sized collection, filesystem access, backend dependency or mutable global.
 The catalogue can serve an asynchronous streaming or disk-backed executor
