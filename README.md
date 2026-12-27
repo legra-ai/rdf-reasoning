@@ -880,8 +880,9 @@ XMLLiteral DOM values or the full historical RDF 1.1 datatype mapping.
 
 Input uses the XML byte, depth and node limits; output has a separate
 `RDF_XML_CANONICAL_MAX_BYTES` cap. A relative namespace URI produces a distinct
-canonicalization error, even when XML admission succeeds. No partial output is
-returned on failure. See [ADR 0033](https://github.com/legra-ai/rdf-reasoning/blob/main/docs/decisions/0033-xml10-exclusive-canonicalization.md).
+canonicalization error, even when XML admission succeeds. A namespace name may
+be an IRI and is written as it is, although `RdfXmlLiteralValue` refuses other
+characters than ASCII there. No partial output is returned on failure. See [ADR 0033](https://github.com/legra-ai/rdf-reasoning/blob/main/docs/decisions/0033-xml10-exclusive-canonicalization.md).
 
 `canonicalize_xml10_fragment_with_namespace_context` is a separate operation
 for consumers such as RDFa. It accepts inherited XML namespace bindings as

@@ -1,10 +1,10 @@
 //! Balanced content tokenization and namespace/DOM construction.
 use super::lexical::{Lexical, XmlVersion};
+use super::namespace_names::NamespaceNames;
 use super::{
     Element, NamespaceId, Node, RDF_XML_LITERAL_MAX_DEPTH, RDF_XML_LITERAL_MAX_NODES,
     RdfXmlLiteralError as Error,
 };
-use iri_rfc3987::IriRef;
 use quick_xml::{
     Reader,
     events::{BytesStart, Event},
@@ -12,8 +12,8 @@ use quick_xml::{
 use std::collections::BTreeMap;
 
 const ROOT: &str = "_rdf_literal_";
-const XML: &str = "http://www.w3.org/XML/1998/namespace";
-const XMLNS: &str = "http://www.w3.org/2000/xmlns/";
+pub(super) const XML: &str = "http://www.w3.org/XML/1998/namespace";
+pub(super) const XMLNS: &str = "http://www.w3.org/2000/xmlns/";
 type Bindings = Vec<(String, Option<NamespaceId>)>; // bounded: one byte-capped start tag.
 struct Frame {
     qname: String,
@@ -45,6 +45,7 @@ pub(super) struct Parsed {
 
 pub(super) struct Parser {
     version: XmlVersion,
+    names: NamespaceNames,
     // bounded: depth cap plus one synthetic root frame.
     frames: Vec<Frame>,
     units: usize,
@@ -55,15 +56,13 @@ pub(super) struct Parser {
 }
 impl Parser {
     pub fn parse(input: &str) -> Result<Parsed, Error> {
-        Self::parse_version(input, XmlVersion::Xml11)
-    }
-    pub fn parse_version(input: &str, version: XmlVersion) -> Result<Parsed, Error> {
-        Self::parse_with_context(input, version, &[])
+        Self::parse_with_context(input, XmlVersion::Xml11, NamespaceNames::UriReferences, &[])
     }
 
     pub(super) fn parse_with_context(
         input: &str,
         version: XmlVersion,
+        names: NamespaceNames,
         context: &[(&str, &str)],
     ) -> Result<Parsed, Error> {
         let normalized = Lexical::normalize_lines(input, version);
@@ -75,6 +74,7 @@ impl Parser {
         reader.config_mut().check_end_names = true;
         let mut parser = Self {
             version,
+            names,
             frames: vec![Frame::root()],
             units: 0,
             prefixes: BTreeMap::new(),
@@ -93,7 +93,7 @@ impl Parser {
             {
                 return Err(Error::InvalidLexical);
             }
-            validate_namespace_binding(prefix, uri)?;
+            names.check_binding(prefix, uri)?;
             let id = parser.intern(uri);
             parser.prefixes.insert(prefix.to_owned(), id);
         }
@@ -291,7 +291,7 @@ impl Parser {
                 name.strip_prefix("xmlns:")
             };
             if let Some(binding) = binding {
-                validate_namespace_binding(binding, value)?;
+                self.names.check_binding(binding, value)?;
                 let namespace = self.intern(value);
                 let previous = self.prefixes.insert(binding.to_owned(), namespace);
                 bindings.push((binding.to_owned(), previous));
@@ -326,18 +326,4 @@ impl Parser {
             bindings,
         })
     }
-}
-
-fn validate_namespace_binding(prefix: &str, uri: &str) -> Result<(), Error> {
-    if prefix == "xmlns"
-        || (prefix == "xml" && uri != XML)
-        || (prefix != "xml" && uri == XML)
-        || uri == XMLNS
-        || (!prefix.is_empty() && uri.is_empty())
-        || !uri.is_ascii()
-        || IriRef::parse(uri).is_err()
-    {
-        return Err(Error::InvalidLexical);
-    }
-    Ok(())
 }
