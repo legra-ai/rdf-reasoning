@@ -2,7 +2,7 @@
 mod writer;
 use super::{
     RDF_XML_LITERAL_MAX_BYTES, RDF_XML_LITERAL_MAX_NODES, RdfXmlLiteralError, lexical::XmlVersion,
-    parser::Parser,
+    namespace_names::NamespaceNames, parser::Parser,
 };
 use iri_rfc3987::Iri;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -78,6 +78,11 @@ impl Rdf11XmlCanonicalForm {
     /// excluded from output. No document wrapper or document-root newlines are
     /// emitted. No namespace prefix rewriting or InclusiveNamespaces is applied.
     ///
+    /// A namespace name may be an IRI and is written as it is. The lexical space
+    /// of `rdf:XMLLiteral` has only URI references, so
+    /// [`RdfXmlLiteralValue`](crate::RdfXmlLiteralValue) refuses a literal with
+    /// other characters than ASCII in such a name.
+    ///
     /// # Errors
     /// Returns XML admission, resource or relative-namespace refusal errors.
     /// Failure never returns a partial form or proves datatype ill-typedness.
@@ -109,7 +114,8 @@ impl Rdf11XmlCanonicalForm {
 /// namespace. An empty default URI means there is no default namespace.
 /// The implicit `xml` binding is never rendered.
 ///
-/// Context pairs contain decoded namespace names and URIs. Their UTF-8 bytes
+/// Context pairs contain decoded prefixes and namespace names, which may be IRIs
+/// and are written as they are. Their UTF-8 bytes
 /// and binding count count toward the shared XML input and node limits. The
 /// fragment's synthetic parent is excluded from output.
 ///
@@ -138,7 +144,12 @@ fn canonicalize_fragment(
     if bytes > RDF_XML_LITERAL_MAX_BYTES {
         return Err(RdfXmlCanonicalError::InputTooLarge);
     }
-    let parsed = Parser::parse_with_context(input, XmlVersion::Xml10, inherited)?;
+    let parsed = Parser::parse_with_context(
+        input,
+        XmlVersion::Xml10,
+        NamespaceNames::IriReferences,
+        inherited,
+    )?;
     for uri in &parsed.namespaces {
         if !uri.is_empty() && Iri::parse(uri.as_str()).is_err() {
             return Err(RdfXmlCanonicalError::RelativeNamespace);

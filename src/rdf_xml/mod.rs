@@ -1,6 +1,7 @@
 //! XMLLiteral interpretation with explicit XML 1.1 and DOM identity rules.
 mod canonical;
 pub(crate) mod lexical;
+mod namespace_names;
 mod parser;
 pub use canonical::{
     RDF_XML_CANONICAL_MAX_BYTES, Rdf11XmlCanonicalForm, RdfXmlCanonicalError,
@@ -104,6 +105,9 @@ pub struct RdfXmlLiteralValue {
 }
 impl RdfXmlLiteralValue {
     /// Interpret self-contained XML 1.1 content under Namespaces 1.0 third edition.
+    ///
+    /// A namespace name must be a URI reference, so one with other characters
+    /// than ASCII is invalid here.
     ///
     /// # Errors
     /// Returns [`RdfXmlLiteralError::InvalidLexical`] for invalid content or

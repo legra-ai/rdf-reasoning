@@ -51,6 +51,21 @@ nodes. CDATA (including empty sections), comments, processing instructions,
 and namespace declarations retain their identity. Textual quote/entity
 spelling and attribute order do not affect the mapped value.
 
+RDF 1.2 Concepts defines the lexical space as content that yields "a document
+conforming to Namespaces in XML 1.0 (Third Edition)", and
+[there](https://www.w3.org/TR/2009/REC-xml-names-20091208/#ns-decl) a namespace
+name "MUST be either a URI reference — the namespace name identifying the
+namespace — or an empty string". So a literal with other characters than ASCII
+in a namespace name is ill-typed, and `RdfXmlLiteralValue` refuses it.
+[Section 8](https://www.w3.org/TR/2009/REC-xml-names-20091208/#Conformance) of the
+same standard says that a processor is "not REQUIRED to check that namespace
+names are URI references [RFC3986]". So reading and writing such content is
+allowed: `Rdf11XmlCanonicalForm` and
+`canonicalize_xml10_fragment_with_namespace_context` take every IRI reference
+that is not relative, declared or inherited, and write it without percent
+encoding or normalization. The private type `NamespaceNames` tells the shared
+parser which names the operation takes; the XML version does not decide it.
+
 A synthetic unnamespaced root admits content sequences rather than just whole
 XML documents, and prevents leading U+FEFF content from being consumed as an
 encoding BOM. It does not contribute to the returned value. Track the completed

@@ -279,3 +279,51 @@ fn inherited_namespace_output_expansion_is_bounded() {
         Err(Error::OutputTooLarge),
     );
 }
+
+/// Requirement XMLNS-NAME-CHECK: <https://www.w3.org/TR/2009/REC-xml-names-20091208/#Conformance>
+#[test]
+fn canonical_output_copies_iri_namespaces_that_the_value_space_refuses() {
+    use crate::{RdfXmlLiteralError, canonicalize_xml10_fragment_with_namespace_context};
+    // No normalization: neither escapes nor composed characters change.
+    for name in [
+        "http://example.org/größe#",
+        "http://example.org/gro\u{308}%c3%9fe#",
+        "urn:例",
+    ] {
+        let input = format!("<p:a xmlns:p='{name}' xmlns='{name}' p:b='1'/>");
+        assert_eq!(
+            Canonical::canonicalize(&input).unwrap().as_str(),
+            format!("<p:a xmlns:p=\"{name}\" p:b=\"1\"></p:a>")
+        );
+        assert_eq!(
+            canonicalize_xml10_fragment_with_namespace_context(
+                "<p:a/><b/>",
+                &[("p", name), ("", name)]
+            )
+            .unwrap(),
+            format!(
+                "<p:a xmlns=\"{name}\" xmlns:p=\"{name}\"></p:a><b xmlns=\"{name}\" xmlns:p=\"{name}\"></b>"
+            )
+        );
+        assert_eq!(
+            RdfXmlLiteralValue::parse_lexical(&input),
+            Err(RdfXmlLiteralError::InvalidLexical)
+        );
+    }
+    for name in ["http://example.org/größe name", "urn:größe<", "größe:x"] {
+        let input = format!("<p:a xmlns:p='{}'/>", name.replace('<', "&lt;"));
+        assert_eq!(Canonical::canonicalize(&input), Err(Error::InvalidXml10));
+        assert_eq!(
+            canonicalize_xml10_fragment_with_namespace_context("<p:a/>", &[("p", name)]),
+            Err(Error::InvalidXml10)
+        );
+        assert_eq!(
+            RdfXmlLiteralValue::parse_lexical(&input),
+            Err(RdfXmlLiteralError::InvalidLexical)
+        );
+    }
+    assert_eq!(
+        Canonical::canonicalize("<p:a xmlns:p='größe'/>"),
+        Err(Error::RelativeNamespace)
+    );
+}
