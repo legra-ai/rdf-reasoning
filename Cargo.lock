@@ -109,9 +109,9 @@ dependencies = [
 
 [[package]]
 name = "datalog-structural-model"
-version = "3.2.54"
+version = "3.2.56"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0844da2548f025aac23080f08f83c83d09e30c4dc611089060061cb12ff5d23"
+checksum = "7a15e24ca773391548e9f3e12813b8344e33d617a66afef580accfa2440ef3a2"
 dependencies = [
  "blake3",
  "rhusky",
@@ -200,9 +200,9 @@ dependencies = [
 
 [[package]]
 name = "iri-rfc3987"
-version = "0.3.28"
+version = "0.3.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b743d9db616889619f8b457423e7d5a792d77846e3477c7a3d63fe0d462a78c9"
+checksum = "9ec7b59b43bd7ab2a916d440b76a4152b53ad1edfaf564e6f5ecf6604b9845dd"
 dependencies = [
  "borrow-or-share",
  "ref-cast",
@@ -300,9 +300,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.113"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
 dependencies = [
  "unicode-ident",
 ]
@@ -368,9 +368,9 @@ dependencies = [
 
 [[package]]
 name = "rhusky"
-version = "2.0.25"
+version = "2.0.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c653c9fa581a49f4961b4ecd8762e436e4ccfdbf2494890a2ad9e4d7b3cdf39f"
+checksum = "2401a5ffa5e47e947e643e5842511835acb60d09c876201f5f27d5fc0f848cbc"
 dependencies = [
  "async-fs-io",
  "tokio",
